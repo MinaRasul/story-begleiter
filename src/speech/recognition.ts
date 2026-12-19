@@ -1,0 +1,199 @@
+/**
+ * Speech recognition with the browser's Web Speech API (de-DE).
+ * The audio stays in the browser's speech service; the app only gets text and stores no audio.
+ * Hands-free: the story engine calls listen() whenever it is the child's turn.
+ */
+import { setBed, playSfx } from "../audio/sound";
+import { maskText } from "../shared/safety/words";
+import { settings } from "../state/settings";
+import { TIME_SCALE } from "../state/store";
+import { ui } from "../state/ui";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type SR = any;
+const SRClass: (new () => SR) | undefined =
+  typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
+
+export const hasRecognition = !!SRClass;
+
+export interface ListenOptions {
+  /** Silence after the last word that ends the turn. */
+  endSilenceMs: number;
+  /** No speech at all within this time = silence. */
+  startTimeoutMs: number;
+  /** Hard limit for one turn. */
+  maxMs?: number;
+  /**
+   * Called with everything heard so far. Return true to stop now (line finished), or "kurz" when
+   * enough was read: then a shorter pause ends the turn, so the child is never cut off mid-line.
+   */
+  onProgress?: (textSoFar: string) => boolean | "kurz" | void;
+  signal?: AbortSignal;
+}
+
+export interface ListenResult {
+  text: string;
+  reason: "speech" | "silence" | "aborted";
+}
+
+// --------------------------------------------------------------- typed fallback and mic button
+
+let typedResolver: ((text: string) => void) | null = null;
+export function submitTyped(text: string) {
+  typedResolver?.(text);
+}
+let tapResolver: (() => void) | null = null;
+/** The big mic button was tapped. */
+export function micTapped() {
+  tapResolver?.();
+}
+
+function waitTap(timeoutMs: number, signal?: AbortSignal): Promise<boolean> {
+  ui.set({ needTap: true });
+  return new Promise((resolve) => {
+    const t = setTimeout(() => finish(false), timeoutMs * TIME_SCALE);
+    const finish = (v: boolean) => {
+      clearTimeout(t);
+      tapResolver = null;
+      ui.set({ needTap: false });
+      resolve(v);
+    };
+    tapResolver = () => finish(true);
+    signal?.addEventListener("abort", () => finish(false));
+  });
+}
+
+function listenTyped(o: ListenOptions): Promise<ListenResult> {
+  ui.set({ listening: true, transcript: "", face: "listening" });
+  setBed("listening");
+  return new Promise((resolve) => {
+    // Typing takes longer than speaking: wait three times as long before counting it as silence.
+    const t = setTimeout(() => finish({ text: "", reason: "silence" }), o.startTimeoutMs * 3 * TIME_SCALE);
+    const finish = (r: ListenResult) => {
+      clearTimeout(t);
+      typedResolver = null;
+      ui.set({ listening: false, face: "idle" });
+      setBed("idle");
+      resolve(r);
+    };
+    typedResolver = (text) => {
+      const clean = text.trim().slice(0, 300);
+      ui.set({ transcript: maskText(clean) });
+      o.onProgress?.(clean);
+      finish(clean ? { text: clean, reason: "speech" } : { text: "", reason: "silence" });
+    };
+    o.signal?.addEventListener("abort", () => finish({ text: "", reason: "aborted" }));
+  });
+}
+
+// --------------------------------------------------------------- speech
+
+/** Ask for the microphone once, right after the first tap. */
+export async function requestMic(): Promise<boolean> {
+  if (!hasRecognition) {
+    ui.set({ typed: true });
+    return false;
+  }
+  try {
+    const stream = await navigator.mediaDevices?.getUserMedia({ audio: true });
+    stream?.getTracks().forEach((t) => t.stop()); // we only needed the permission; no audio is kept
+    return true;
+  } catch {
+    // Safari / some Androids ask inside the recognition itself – try anyway
+    return true;
+  }
+}
+
+export async function listen(o: ListenOptions): Promise<ListenResult> {
+  if (o.signal?.aborted) return { text: "", reason: "aborted" };
+  if (!hasRecognition || ui.get().typed) return listenTyped(o);
+  if (!settings.get().autoListen) {
+    const tapped = await waitTap(o.startTimeoutMs, o.signal);
+    if (!tapped) return { text: "", reason: o.signal?.aborted ? "aborted" : "silence" };
+  }
+  setBed("listening");
+  await playSfx("chime");
+  if (o.signal?.aborted) return { text: "", reason: "aborted" };
+  ui.set({ listening: true, transcript: "", face: "listening" });
+
+  return new Promise<ListenResult>((resolve) => {
+    let finalText = "";
+    let interim = "";
+    let heardAny = false;
+    let done = false;
+    let rec: SR | null = null;
+    let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+    let shortEnd = false;
+    const started = Date.now();
+
+    const all = () => `${finalText} ${interim}`.replace(/\s+/g, " ").trim();
+    const finish = (reason: ListenResult["reason"]) => {
+      if (done) return;
+      done = true;
+      clearTimeout(silenceTimer);
+      clearTimeout(startTimer);
+      clearTimeout(maxTimer);
+      try {
+        rec?.abort();
+      } catch {
+        /* ignore */
+      }
+      const text = all();
+      ui.set({ listening: false, face: "idle" });
+      setBed("idle");
+      resolve({ text, reason: text ? "speech" : reason === "aborted" ? "aborted" : "silence" });
+    };
+    const armSilence = () => {
+      clearTimeout(silenceTimer);
+      const ms = shortEnd ? Math.min(o.endSilenceMs, 1300) : o.endSilenceMs;
+      silenceTimer = setTimeout(() => finish("speech"), ms * TIME_SCALE);
+    };
+    const startTimer = setTimeout(() => {
+      if (!heardAny) finish("silence");
+    }, o.startTimeoutMs * TIME_SCALE);
+    const maxTimer = setTimeout(() => finish("speech"), (o.maxMs ?? 45_000) * TIME_SCALE);
+    o.signal?.addEventListener("abort", () => finish("aborted"));
+
+    const start = () => {
+      if (done) return;
+      rec = new SRClass!();
+      rec.lang = "de-DE";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      rec.onresult = (ev: any) => {
+        interim = "";
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          if (r.isFinal) finalText += " " + r[0].transcript;
+          else interim += " " + r[0].transcript;
+        }
+        const text = all();
+        if (!text) return;
+        heardAny = true;
+        ui.set({ transcript: maskText(text) });
+        const p = o.onProgress?.(text);
+        if (p === true) return finish("speech");
+        if (p === "kurz") shortEnd = true;
+        armSilence();
+      };
+      rec.onerror = (ev: any) => {
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          ui.set({ micDenied: true, typed: true });
+          finish("silence");
+        }
+        // "no-speech", "network", "aborted": onend restarts or the timers end the turn
+      };
+      rec.onend = () => {
+        // Chrome stops after a pause: keep listening until our own timers decide.
+        if (!done && Date.now() - started < (o.maxMs ?? 45_000) * TIME_SCALE) setTimeout(start, 50);
+      };
+      try {
+        rec.start();
+      } catch {
+        setTimeout(start, 200);
+      }
+    };
+    start();
+  });
+}
