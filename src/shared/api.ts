@@ -14,7 +14,9 @@ export interface ChatRequest {
   mode: Mode;
   pageIndex: number;
   /** "conversation" = open talk after a page; "improv" = theatre improv, AI answers in role. */
-  kind: "conversation" | "improv";
+  kind: "conversation" | "improv" | "free";
+  /** For kind "free": chatting before the story, after it, or the child interrupted the story. */
+  phase?: "vor" | "nach" | "unterbrechung";
   /** Index of the improv line in the page script. */
   improvIndex?: number;
   childText: string;

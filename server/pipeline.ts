@@ -136,7 +136,9 @@ export async function handleChild(book: Book, req: ChatRequest, ai: AiDeps): Pro
   if (typeof res.r?.antwort !== "string" || typeof res.r?.fertig !== "boolean") return fallback("Kein gültiges JSON");
 
   // ---- D: rules on the answer
-  const allowQuestion = req.kind === "conversation" && req.questionsAskedOnPage < req.settings.maxQuestionsPerPage;
+  const allowQuestion =
+    (req.kind === "conversation" && req.questionsAskedOnPage < req.settings.maxQuestionsPerPage) ||
+    (req.kind === "free" && req.phase !== "unterbrechung");
   const out = checkOutput({
     antwort: res.r.antwort,
     wordLimit: wordLimitFor(req),

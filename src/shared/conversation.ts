@@ -106,3 +106,21 @@ export function readProgress(expectedLine: string, heard: string): ReadProgress 
 export function displayWords(line: string): string[] {
   return line.split(/\s+/).filter((w) => /\p{L}/u.test(w));
 }
+
+/** Before the story: does the child want to start reading now? */
+export function isStartStoryIntent(text: string, afterInvite = false): boolean {
+  const t = ` ${words(text).join(" ")} `;
+  const n = words(text).length;
+  if (/ (geschichte|vorlesen|lesen|lies|anfangen|fang|starten|buch) /.test(t) && !/ (nicht|kein|keine) /.test(t)) return true;
+  if (/ (los|weiter|fertig) /.test(t) && n <= 4) return true;
+  if (afterInvite && n <= 4 && /^ (ja|jaa|jaaa|jo|okay|ok|gerne|gern|klar|ja bitte|ja gerne|yes|mhm|jup|au ja) /.test(t)) return true;
+  return false;
+}
+
+/** After the story: is the child saying goodbye / done? */
+export function isGoodbye(text: string): boolean {
+  const t = ` ${words(text).join(" ")} `;
+  const n = words(text).length;
+  if (/ (tschuess|tschüss|tschüs|tschues|bye|ciao|auf wiedersehen|gute nacht|bis bald|bis morgen) /.test(t)) return true;
+  return n <= 3 && /^ (nein|nee|ne|fertig|nichts|nix|ende) /.test(t);
+}

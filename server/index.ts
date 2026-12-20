@@ -39,12 +39,13 @@ const ChatSchema = z.object({
   bookId: z.string().max(80),
   mode: z.enum(["bilderbuch", "lesen", "theater"]),
   pageIndex: z.number().int().min(0).max(200),
-  kind: z.enum(["conversation", "improv"]),
+  kind: z.enum(["conversation", "improv", "free"]),
+  phase: z.enum(["vor", "nach", "unterbrechung"]).optional(),
   improvIndex: z.number().int().min(0).max(200).optional(),
   childText: z.string().min(1).max(600),
   childName: z.string().max(30).optional(),
   history: z
-    .array(z.object({ page: z.number().int(), who: z.enum(["kind", "begleiter"]), speaker: z.string().max(40).optional(), text: z.string().max(600) }))
+    .array(z.object({ page: z.number().int().min(-1).max(200), who: z.enum(["kind", "begleiter"]), speaker: z.string().max(40).optional(), text: z.string().max(600) }))
     .max(400),
   questionsAskedOnPage: z.number().int().min(0).max(50),
   exchangeOnPage: z.number().int().min(0).max(50),

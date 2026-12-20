@@ -7,10 +7,12 @@ import "@fontsource/literata/400-italic.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { APP } from "./config";
+import { APP, PREVIEW } from "./config";
+import { loadClaude } from "./platform/claude";
 import "./styles.css";
 
 document.title = APP.name;
+if (PREVIEW) void loadClaude();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

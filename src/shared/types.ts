@@ -35,6 +35,8 @@ export interface VoiceSettings {
   style: number;
   /** 0.7–1.2 */
   speed: number;
+  /** Preview on claude.ai: platform voice for live answers ("buttery" | "airy" | "glassy" | "rounded"). */
+  claude?: string;
   /** Fallback browser voice. */
   browser: { pitch: number; rate: number };
 }
@@ -81,6 +83,18 @@ export interface Page {
 
 /** Lines the companion uses in every book. Pre-written, recorded, never generated. */
 export interface CompanionLines {
+  /** Greeting before the story: the child and the companion chat first. */
+  chatWelcome: string;
+  /** Invitation to start the story after some chatting or silence. */
+  chatInvite: string;
+  /** Short line after the child interrupted with a question; then the story goes on. */
+  resume: string;
+  /** After the story: open chat until the child says goodbye. */
+  afterEnd: string;
+  /** Said while a live answer takes a moment. */
+  thinking: string[];
+  /** Said once when the child says goodbye after the story. */
+  farewell: string;
   welcome: Record<Mode, string>;
   readFirst: string;
   readNext: string;

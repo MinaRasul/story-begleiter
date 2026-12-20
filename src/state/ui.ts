@@ -32,6 +32,9 @@ export const ui = createStore({
   caption: "",
 });
 
+// Automated read-throughs (?schnell=1) can watch what the companion says.
+if (typeof window !== "undefined" && /[?&]schnell=1/.test(window.location.search)) (window as unknown as { __ui: typeof ui }).__ui = ui;
+
 export function resetUi() {
   ui.set({
     face: "idle",

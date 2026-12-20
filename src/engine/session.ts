@@ -1,13 +1,16 @@
 /**
  * The story engine: runs one reading session in one of the three age modes.
- * Strictly turn-based: it never listens while audio plays.
+ * Turn-based: it never listens while audio plays. The child can still talk at any moment: a tap on
+ * the companion stops the voice, the child speaks, the companion answers and then goes on.
+ * Before the story the two chat freely; after the story they can chat on until the child says goodbye.
  */
 import { handleChild } from "../../server/pipeline";
 import { PREVIEW } from "../config";
+import { previewAiDeps } from "./previewAi";
 import { playSfx } from "../audio/sound";
 import { speak, stopSpeaking } from "../audio/voice";
 import type { ChatRequest, ChatResponse, HistoryEntry } from "../shared/api";
-import { displayWords, isChildQuestion, isContinueIntent, isDecline, lineWords, readProgress } from "../shared/conversation";
+import { displayWords, isChildQuestion, isContinueIntent, isDecline, isGoodbye, isStartStoryIntent, lineWords, readProgress } from "../shared/conversation";
 import { maskText } from "../shared/safety/words";
 import { readTogether, type Book, type Mode, type Page, type ScriptLine, type SoundId } from "../shared/types";
 import { SessionLog, type PageEnd } from "../state/log";
@@ -35,6 +38,13 @@ export class StoryEngine {
   private curseCount = 0;
   private resumeResolver: (() => void) | null = null;
   private praiseIndex = 0;
+  /** Chatting before the story, reading, or chatting after it. */
+  private phase: "vor" | "story" | "nach" = "vor";
+  /** The child tapped the companion to say something. */
+  private interruptWanted = false;
+  /** The line being spoken right now; aborted when the child interrupts. */
+  private utter: AbortController | null = null;
+  private handlingInterrupt = false;
 
   constructor(
     readonly book: Book,
@@ -56,6 +66,22 @@ export class StoryEngine {
     this.log.finish();
   }
 
+  /**
+   * The child wants to say something now (tap on the companion or the talk button).
+   * Stops the voice at once; the engine listens next and then carries on where it was.
+   */
+  requestInterrupt() {
+    if (this.ctrl.signal.aborted || ui.get().paused) return;
+    this.interruptWanted = true;
+    this.utter?.abort();
+    stopSpeaking();
+  }
+
+  /** Page number for the history the AI sees: -1 before the story, pages.length after it. */
+  private histPage() {
+    return this.phase === "vor" ? -1 : this.phase === "nach" ? this.book.pages.length : ui.get().pageIndex;
+  }
+
   /** Parent tapped "Weiter" on the calm safety screen. */
   resume() {
     ui.set({ paused: false });
@@ -65,12 +91,17 @@ export class StoryEngine {
 
   async run() {
     try {
+      await this.freeChat("vor");
+      this.phase = "story";
       await this.say(this.book.narrator, this.book.companion.welcome[this.mode]);
       for (let i = 0; i < this.book.pages.length; i++) {
         this.check();
         await this.page(i);
       }
       await this.ending();
+      this.phase = "nach";
+      await this.freeChat("nach");
+      await this.farewell();
       this.log.finish();
       this.onEnd();
     } catch (e) {
@@ -92,14 +123,117 @@ export class StoryEngine {
     for (const id of ids ?? []) await playSfx(id);
   }
 
-  /** Speak and log a fixed line. */
-  private async say(speaker: string, text: string, opts: { audioUrl?: string | null; sounds?: SoundId[]; keepFace?: boolean } = {}) {
+  /**
+   * Speak and log a line. If the child interrupts, the voice stops, the child is heard and answered,
+   * and a story line (repeat: true) is then spoken again from its start.
+   */
+  private async say(
+    speaker: string,
+    text: string,
+    opts: { audioUrl?: string | null; sounds?: SoundId[]; keepFace?: boolean; repeat?: boolean } = {},
+  ) {
     this.check();
+    await this.takeInterrupt();
     await this.sounds(opts.sounds);
     this.log.add({ page: ui.get().pageIndex, kind: "begleiter", speaker: this.book.characters[speaker]?.name ?? speaker, text });
-    this.history.push({ page: ui.get().pageIndex, who: "begleiter", speaker, text });
-    await speak(this.book, speaker, text, { audioUrl: opts.audioUrl, signal: this.ctrl.signal, keepFace: opts.keepFace });
-    this.check();
+    this.history.push({ page: this.histPage(), who: "begleiter", speaker, text });
+    for (;;) {
+      const utter = new AbortController();
+      const onAbort = () => utter.abort();
+      this.ctrl.signal.addEventListener("abort", onAbort);
+      this.utter = utter;
+      await speak(this.book, speaker, text, { audioUrl: opts.audioUrl, signal: utter.signal, keepFace: opts.keepFace });
+      this.ctrl.signal.removeEventListener("abort", onAbort);
+      this.utter = null;
+      this.check();
+      if (!this.interruptWanted) return;
+      await this.takeInterrupt();
+      if (!opts.repeat) return;
+    }
+  }
+
+  /** If the child asked to speak: listen, answer through the safety pipeline, then go on. */
+  private async takeInterrupt() {
+    if (!this.interruptWanted || this.handlingInterrupt) return;
+    this.interruptWanted = false;
+    this.handlingInterrupt = true;
+    try {
+      const i = Math.min(ui.get().pageIndex, this.book.pages.length - 1);
+      this.log.add({ page: i, kind: "info", text: "Kind hat unterbrochen, um etwas zu sagen" });
+      const s = settings.get();
+      const r = await listen({ endSilenceMs: s.conversationEndSilenceMs, startTimeoutMs: s.readingHelpSilenceMs, signal: this.ctrl.signal });
+      this.check();
+      if (!r.text) return;
+      void playSfx("twinkle");
+      if (this.phase === "story" && isContinueIntent(r.text)) {
+        this.logChild(i, r.text);
+        return;
+      }
+      const res = await this.chat(this.book.pages[i], i, "free", r.text, 2, 1, undefined, this.phase === "story" ? "unterbrechung" : this.phase);
+      if (res.pause) {
+        await this.safetyPause(i);
+        return;
+      }
+      if (this.phase === "story") await this.say(this.book.narrator, this.book.companion.resume);
+    } finally {
+      this.handlingInterrupt = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ free chat before and after the story
+
+  private async freeChat(phase: "vor" | "nach") {
+    const s = settings.get();
+    const i = phase === "vor" ? 0 : this.book.pages.length - 1;
+    const c = this.book.companion;
+    await this.say(this.book.narrator, phase === "vor" ? c.chatWelcome : c.afterEnd);
+    let invited = false;
+    let silences = 0;
+    for (let exchanges = 0; ; ) {
+      this.check();
+      const r = await listen({ endSilenceMs: s.conversationEndSilenceMs, startTimeoutMs: s.continueSilenceMs * 1.5, signal: this.ctrl.signal });
+      this.check();
+      if (!r.text) {
+        silences++;
+        if (phase === "nach") return;
+        if (!invited) {
+          invited = true;
+          await this.say(this.book.narrator, c.chatInvite);
+          continue;
+        }
+        return; // still quiet after the invitation: the story begins
+      }
+      silences = 0;
+      void playSfx("twinkle");
+      if (phase === "vor" && isStartStoryIntent(r.text, invited)) {
+        this.logChild(-1, r.text);
+        ui.set({ face: "happy" });
+        await wait(400, this.ctrl.signal);
+        return;
+      }
+      if (phase === "nach" && isGoodbye(r.text)) {
+        this.logChild(i, r.text);
+        return;
+      }
+      exchanges++;
+      const res = await this.chat(this.book.pages[i], i, "free", r.text, invited ? 2 : 1, exchanges, undefined, phase);
+      if (res.pause) {
+        await this.safetyPause(i);
+        if (phase === "nach") return;
+        continue;
+      }
+      if (res.fertig && res.source === "ki") return; // the AI heard that the child wants the story / is done
+      if (exchanges >= s.maxExchangesPerPage) {
+        if (phase === "nach") return;
+        if (!invited) {
+          invited = true;
+          await this.say(this.book.narrator, c.chatInvite);
+        } else return;
+      } else if (phase === "vor" && exchanges >= 3 && !invited) {
+        invited = true;
+        await this.say(this.book.narrator, c.chatInvite);
+      }
+    }
   }
 
   private async turnTo(i: number) {
@@ -134,7 +268,7 @@ export class StoryEngine {
   }
 
   private async narrate(page: Page) {
-    for (const seg of page.narration) await this.say(seg.speaker, seg.text, { sounds: seg.soundsBefore });
+    for (const seg of page.narration) await this.say(seg.speaker, seg.text, { sounds: seg.soundsBefore, repeat: true });
     await this.sounds(page.sounds.afterNarration);
   }
 
@@ -186,12 +320,21 @@ export class StoryEngine {
 
   private logChild(page: number, raw: string, reading?: { line: string; accuracy: number; helps: number }) {
     const shown = maskText(raw);
-    this.log.add({ page, kind: "kind", text: shown, question: !reading && isChildQuestion(raw), reading });
-    this.history.push({ page, who: "kind", text: shown });
+    this.log.add({ page: Math.max(0, page), kind: "kind", text: shown, question: !reading && isChildQuestion(raw), reading });
+    this.history.push({ page: this.histPage(), who: "kind", text: shown });
   }
 
   /** Child's words → server safety pipeline → AI → checks → spoken answer. */
-  private async chat(page: Page, i: number, kind: "conversation" | "improv", text: string, questions: number, exchanges: number, improvIndex?: number) {
+  private async chat(
+    page: Page,
+    i: number,
+    kind: ChatRequest["kind"],
+    text: string,
+    questions: number,
+    exchanges: number,
+    improvIndex?: number,
+    phase?: ChatRequest["phase"],
+  ) {
     const s = settings.get();
     ui.set({ face: "thinking" });
     const req: ChatRequest = {
@@ -199,6 +342,7 @@ export class StoryEngine {
       mode: this.mode,
       pageIndex: i,
       kind,
+      phase,
       improvIndex,
       childText: text.slice(0, 600),
       childName: this.childName,
@@ -209,26 +353,26 @@ export class StoryEngine {
       settings: { maxQuestionsPerPage: s.maxQuestionsPerPage, maxExchangesPerPage: s.maxExchangesPerPage },
     };
     let res: ChatResponse;
+    // A child should not sit in silence: after a moment the companion says it is thinking.
+    let filler: Promise<void> | null = null;
+    const fillerTimer = setTimeout(() => {
+      const t = this.book.companion.thinking;
+      filler = speak(this.book, this.book.narrator, t[this.history.length % t.length], { signal: this.ctrl.signal, keepFace: true }).then(() => {
+        ui.set({ face: "thinking" });
+      });
+    }, 2500);
     try {
-      if (PREVIEW) throw new Error("Vorschau ohne Server");
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 15_000);
-      this.ctrl.signal.addEventListener("abort", () => ctl.abort());
-      const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req), signal: ctl.signal });
-      clearTimeout(t);
-      if (!r.ok) throw new Error(String(r.status));
-      res = (await r.json()) as ChatResponse;
-    } catch {
-      this.check();
-      res = await handleChild(this.book, req, offlineDeps);
-      res.notes.push(PREVIEW ? "Vorschau ohne KI – vorgeschriebener Satz" : "Server nicht erreichbar – Antwort im Browser geprüft");
+      res = PREVIEW ? await this.askPreview(req) : await this.askServer(req);
+    } finally {
+      clearTimeout(fillerTimer);
     }
+    if (filler) await filler;
     this.check();
 
     // Log the child's words only after the safety layer masked them; nothing unmasked is ever stored.
     ui.set({ transcript: res.childDisplay });
     this.log.add({ page: i, kind: "kind", text: res.childDisplay, question: isChildQuestion(text) });
-    this.history.push({ page: i, who: "kind", text: res.childDisplay });
+    this.history.push({ page: this.histPage(), who: "kind", text: res.childDisplay });
     if (res.flags.some((f) => f.type === "schimpfwort")) this.curseCount++;
     for (const f of res.flags) this.log.flag(i, f.type, f.detail);
     for (const n of res.notes) this.log.add({ page: i, kind: "info", text: n });
@@ -236,6 +380,32 @@ export class StoryEngine {
     if (res.source === "ki") ui.set({ face: "happy" });
     await wait(250, this.ctrl.signal);
     await this.say(res.speaker, res.antwort, { audioUrl: res.audioUrl });
+    return res;
+  }
+
+  /** Full app: the server runs the safety pipeline; if it is unreachable, the same rules run here. */
+  private async askServer(req: ChatRequest): Promise<ChatResponse> {
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 15_000);
+      this.ctrl.signal.addEventListener("abort", () => ctl.abort());
+      const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(req), signal: ctl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error(String(r.status));
+      return (await r.json()) as ChatResponse;
+    } catch {
+      this.check();
+      const res = await handleChild(this.book, req, offlineDeps);
+      res.notes.push("Server nicht erreichbar – Antwort im Browser geprüft");
+      return res;
+    }
+  }
+
+  /** Preview on claude.ai: the same pipeline in the browser, with Claude through the platform. */
+  private async askPreview(req: ChatRequest): Promise<ChatResponse> {
+    const deps = previewAiDeps();
+    const res = await handleChild(this.book, req, deps ?? offlineDeps);
+    res.notes.push(deps ? "Vorschau: Antwort von Claude (claude.ai), Sicherheitsprüfung im Browser" : "Vorschau ohne KI – vorgeschriebener Satz");
     return res;
   }
 
@@ -297,6 +467,14 @@ export class StoryEngine {
       }
 
       const progressed = best.matched.filter(Boolean).length > before;
+      // The child asked something instead of reading: answer it, then the line waits again (no help counted).
+      if (r.text && !progressed && isChildQuestion(r.text) && lineWords(r.text).length >= 2) {
+        heard = heard.replace(r.text, "");
+        const res = await this.chat(this.book.pages[i], i, "free", r.text, 2, 1, undefined, "unterbrechung");
+        if (res.pause) await this.safetyPause(i);
+        update(heard);
+        continue;
+      }
       if (r.text && progressed && helps === 0 && r.reason === "speech") {
         // The child is reading, just slowly: listen on without help.
         continue;
@@ -339,7 +517,7 @@ export class StoryEngine {
     await this.say(this.book.narrator, i === 0 ? this.book.companion.readFirst : this.book.companion.readNext);
     await this.readLine(rt.childLine, i);
     ui.set({ readLine: null });
-    await this.say(rt.answer.speaker, rt.answer.text);
+    await this.say(rt.answer.speaker, rt.answer.text, { repeat: true });
   }
 
   // ------------------------------------------------------------------ theatre
@@ -360,7 +538,7 @@ export class StoryEngine {
           ui.set({ readLine: null });
           this.history.push({ page: i, who: "kind", speaker: l.speaker, text: l.text });
         } else {
-          await this.say(l.speaker, l.text, { sounds: (l as Line).soundsBefore });
+          await this.say(l.speaker, l.text, { sounds: (l as Line).soundsBefore, repeat: true });
         }
       } else {
         const r = await this.improv(page, i, k, l);
@@ -397,10 +575,19 @@ export class StoryEngine {
     await playSfx("celebrate");
     ui.set({ face: "happy" });
     await this.say(this.book.narrator, this.book.companion.ending, { keepFace: true });
+    await wait(600, this.ctrl.signal);
+  }
+
+  /** Last words after the chat: sleepy good night for a bedtime story, else a cheerful goodbye. */
+  private async farewell() {
+    ui.set({ readLine: null, transcript: "" });
     if (this.book.bedtime) {
       ui.set({ face: "sleepy" });
       await this.say(this.book.narrator, this.book.companion.goodbye, { keepFace: true });
       ui.set({ face: "sleepy" });
+    } else {
+      ui.set({ face: "happy" });
+      await this.say(this.book.narrator, this.book.companion.farewell, { keepFace: true });
     }
     await wait(1200, this.ctrl.signal);
   }

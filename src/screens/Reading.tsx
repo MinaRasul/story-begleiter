@@ -9,7 +9,7 @@ import { PREVIEW } from "../config";
 import { MODES, type Book as BookT, type Mode } from "../shared/types";
 import { soundPrefs } from "../state/settings";
 import { resetUi, ui } from "../state/ui";
-import { hasRecognition, micTapped, requestMic, submitTyped } from "../speech/recognition";
+import { hasRecognition, micTapped, needsTapToTalk, requestMic, startDictationFromTap, submitTyped } from "../speech/recognition";
 
 function SoundMenu() {
   const prefs = soundPrefs.use((s) => s);
@@ -34,7 +34,20 @@ function SoundMenu() {
   );
 }
 
-function DevicePanel() {
+/**
+ * The child wants to talk. Works at any moment: while the companion reads, it stops and listens.
+ * In the preview the claude.ai microphone must be opened inside this very click.
+ */
+function talkNow(engine: StoryEngine | null) {
+  const s = ui.get();
+  if (!s.started || s.paused) return;
+  if (s.needTap) return micTapped();
+  if (s.listening) return;
+  engine?.requestInterrupt();
+  startDictationFromTap();
+}
+
+function DevicePanel({ onTalk }: { onTalk: () => void }) {
   const listening = ui.use((s) => s.listening);
   const transcript = ui.use((s) => s.transcript);
   const needTap = ui.use((s) => s.needTap);
@@ -42,19 +55,28 @@ function DevicePanel() {
   const micDenied = ui.use((s) => s.micDenied);
   const face = ui.use((s) => s.face);
   const [text, setText] = useState("");
+  const started = ui.use((s) => s.started);
+  const tapMode = needsTapToTalk();
+  const label = listening ? "Ich höre zu …" : needTap ? "Tippen und sprechen" : tapMode ? "Sprechen" : "Ich will was sagen";
   return (
     <aside className="devicepanel">
-      <Companion size={150} />
+      <button className="devicebtn" onClick={onTalk} aria-label="Mit dem Begleiter sprechen" disabled={!started}>
+        <Companion size={150} />
+      </button>
       <div className={`status status--${face}`} aria-live="polite">
         {listening ? "Ich höre zu …" : face === "thinking" ? "Ich überlege …" : face === "talking" ? "" : ""}
       </div>
       <div className={`transcript${transcript ? " transcript--on" : ""}`} aria-live="polite">
         {transcript}
       </div>
-      {needTap && (
-        <button className="micbtn" onClick={micTapped} aria-label="Zum Sprechen tippen">
+      {started && !typed && (
+        <button
+          className={`micbtn${needTap ? " micbtn--call" : ""}${listening ? " micbtn--on" : ""}`}
+          onClick={onTalk}
+          aria-label={label}
+        >
           <span aria-hidden>🎤</span>
-          <span>Tippen und sprechen</span>
+          <span>{label}</span>
         </button>
       )}
       {typed && (
@@ -135,7 +157,7 @@ export function Reading({
     unlockAudio();
     startAmbience();
     preloadSounds();
-    ui.set({ started: true, typed: !hasRecognition });
+    ui.set({ started: true, typed: !hasRecognition() });
     await Promise.all([requestMic(), checkServer()]);
     const e = new StoryEngine(book, mode, childName, onEnd);
     engine.current = e;
@@ -169,19 +191,21 @@ export function Reading({
 
       <div className="desk">
         <Book book={book} mode={mode} />
-        <DevicePanel />
+        <DevicePanel onTalk={() => talkNow(engine.current)} />
       </div>
 
       {!started && (
         <div className="startoverlay">
           <button className="btn btn--big btn--primary startoverlay__btn" onClick={begin}>
-            ▶ Geschichte starten
+            ▶ Los geht's
           </button>
           <p>
             {PREVIEW
-              ? "Vorschau: ohne Mikrofon und ohne KI. Antworten werden unten getippt; der Begleiter antwortet mit vorgeschriebenen Sätzen."
-              : hasRecognition
-                ? "Danach hört der Begleiter von selbst zu, wenn du dran bist."
+              ? needsTapToTalk()
+                ? "Erst plaudert ihr ein bisschen, dann lest ihr zusammen. Tippe auf „Sprechen“ oder auf den Begleiter, wann immer du etwas sagen oder fragen willst – auch mitten in der Geschichte."
+                : "In diesem Browser gibt es hier kein Mikrofon: Antworten werden unten getippt. Am besten in Chrome oder Edge am Computer öffnen."
+              : hasRecognition()
+                ? "Erst plaudert ihr ein bisschen, dann lest ihr zusammen. Der Begleiter hört von selbst zu. Tippe auf ihn, wenn du ihn unterbrechen willst."
                 : "Dieser Browser kann keine Sprache erkennen – du kannst deine Antworten tippen."}
           </p>
         </div>

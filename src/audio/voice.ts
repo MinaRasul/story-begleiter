@@ -6,6 +6,7 @@
  * The mouth of the companion follows the audio level.
  */
 import { PREVIEW } from "../config";
+import { claudeApi } from "../platform/claude";
 import { audioKey } from "../shared/audioKey";
 import type { Book } from "../shared/types";
 import { settings } from "../state/settings";
@@ -152,6 +153,40 @@ function browserSpeak(book: Book, speaker: string, text: string, signal?: AbortS
   });
 }
 
+/**
+ * Preview on claude.ai: a natural Claude voice for lines that have no recording (live answers).
+ * Returns false if the platform voice cannot speak now, so the caller can fall back.
+ */
+async function claudeSpeak(book: Book, speaker: string, text: string, signal?: AbortSignal): Promise<boolean> {
+  const t = claudeApi.tts;
+  if (!t || signal?.aborted) return false;
+  const voice = book.characters[speaker]?.voice.claude ?? "buttery";
+  let speaking = false;
+  const off = t.onState(({ state }) => (speaking = state === "speaking"));
+  const flap = setInterval(() => ui.set({ level: speaking ? 0.2 + Math.random() * 0.6 : 0 }), 110);
+  const stop = () => void t.stop().catch(() => undefined);
+  current = { stop };
+  signal?.addEventListener("abort", stop);
+  try {
+    await t.speak([{ text, voice, language: "de", rate: settings.get().voiceSpeed }]);
+    return true;
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    if (code === "stopped") return true; // interrupted or stopped on purpose
+    if (code === "not_granted" || code === "unavailable") {
+      // The viewer switched reading aloud off: respect that, the text stays on screen.
+      claudeApi.tts = null;
+      return code === "not_granted";
+    }
+    return false;
+  } finally {
+    off();
+    clearInterval(flap);
+    signal?.removeEventListener("abort", stop);
+    ui.set({ level: 0 });
+  }
+}
+
 async function signedUrl(bookId: string, speaker: string, text: string): Promise<string | null> {
   if (!serverVoice) return null;
   try {
@@ -184,7 +219,8 @@ export async function speak(book: Book, speaker: string, text: string, opts: Spe
     } else if (recorded) {
       ok = await playUrl(recorded, opts.signal);
     }
-    if (!ok && TIME_SCALE === 1) {
+    if (!ok && PREVIEW && TIME_SCALE === 1) ok = await claudeSpeak(book, speaker, text, opts.signal);
+    if (!ok && !PREVIEW && TIME_SCALE === 1) {
       const url = opts.audioUrl ?? (await signedUrl(book.id, speaker, text));
       if (url) ok = await playUrl(url, opts.signal);
     }

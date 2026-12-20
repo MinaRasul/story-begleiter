@@ -32,6 +32,7 @@ export const fenna: Book = {
       persona: "die warme, ruhige Erzählerin und Geschichten-Begleiterin",
       voice: {
         voiceId: "NgJT2MH21QwkYX8nxGmP", // Annabell – klar, warm, ruhig (deutsche Bibliotheksstimme)
+        claude: "buttery",
         stability: 0.55,
         similarity: 0.8,
         style: 0.25,
@@ -45,6 +46,7 @@ export const fenna: Book = {
       persona: "eine kleine, mutige, neugierige Füchsin",
       voice: {
         voiceId: "audVuvAPzte98bJzmu6p", // Quirky – jung, hell, neugierig
+        claude: "airy",
         stability: 0.45,
         similarity: 0.8,
         style: 0.45,
@@ -58,6 +60,7 @@ export const fenna: Book = {
       persona: "eine runde, weise, freundliche Eule, die gern Huhu sagt",
       voice: {
         voiceId: "6qywo1mnr9QS1iNi67no", // Hannes – tief und warm
+        claude: "rounded",
         stability: 0.6,
         similarity: 0.8,
         style: 0.2,
@@ -71,6 +74,7 @@ export const fenna: Book = {
       persona: "der sanfte, verträumte Mond mit einem lieben Gesicht",
       voice: {
         voiceId: "KSCfwwaXLQsqVymGuS2M", // Auré Lia – sanft, ruhig, verträumt
+        claude: "glassy",
         stability: 0.7,
         similarity: 0.8,
         style: 0.2,
@@ -202,13 +206,19 @@ export const fenna: Book = {
   ],
 
   companion: {
+    chatWelcome: "Hallo! Ich bin dein Geschichten-Begleiter. Schön, dass du da bist! Wie geht es dir heute?",
+    chatInvite: "Ich habe eine schöne Geschichte dabei: Fenna rettet den Mond. Wollen wir sie zusammen lesen?",
+    resume: "So, jetzt lese ich weiter.",
+    afterEnd: "Möchtest du mir noch etwas erzählen? Oder fragen? Ich höre dir gern zu.",
+    thinking: ["Hmm, lass mich kurz überlegen.", "Oh, da muss ich kurz nachdenken."],
+    farewell: "Das war schön mit dir. Tschüss und bis bald!",
     welcome: {
       bilderbuch:
-        "Hallo! Ich bin dein Geschichten-Begleiter. Heute lesen wir: Fenna rettet den Mond. Kuschel dich ein, es geht los!",
+        "Unsere Geschichte heißt: Fenna rettet den Mond. Kuschel dich ein, es geht los!",
       lesen:
-        "Hallo! Ich bin dein Geschichten-Begleiter. Heute lesen wir zusammen: Fenna rettet den Mond. Ich lese vor, und du liest, was Fenna sagt.",
+        "Unsere Geschichte heißt: Fenna rettet den Mond. Ich lese vor, und du liest, was Fenna sagt.",
       theater:
-        "Hallo! Ich bin dein Geschichten-Begleiter. Heute spielen wir Theater: Fenna rettet den Mond. Du spielst Fenna. Olli und der Mond spielen mit.",
+        "Heute spielen wir Theater: Fenna rettet den Mond. Du spielst Fenna. Olli und der Mond spielen mit.",
     },
     readFirst: "Jetzt bist du dran! Lies laut, was Fenna sagt.",
     readNext: "Lies du wieder für Fenna.",

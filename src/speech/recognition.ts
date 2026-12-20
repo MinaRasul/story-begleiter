@@ -5,6 +5,7 @@
  */
 import { setBed, playSfx } from "../audio/sound";
 import { PREVIEW } from "../config";
+import { claudeApi } from "../platform/claude";
 import { maskText } from "../shared/safety/words";
 import { settings } from "../state/settings";
 import { TIME_SCALE } from "../state/store";
@@ -15,7 +16,14 @@ type SR = any;
 const SRClass: (new () => SR) | undefined =
   typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
 
-export const hasRecognition = !!SRClass && !PREVIEW;
+/** Can the app hear the child right now? Full app: Web Speech API. Preview: claude.ai dictation. */
+export function hasRecognition(): boolean {
+  return PREVIEW ? !!claudeApi.dictation : !!SRClass;
+}
+/** Preview dictation needs a tap for every turn (the platform requires a click to open the mic). */
+export function needsTapToTalk(): boolean {
+  return PREVIEW && !!claudeApi.dictation;
+}
 
 export interface ListenOptions {
   /** Silence after the last word that ends the turn. */
@@ -44,8 +52,27 @@ export function submitTyped(text: string) {
   typedResolver?.(text);
 }
 let tapResolver: (() => void) | null = null;
+let dictationStart: Promise<void> | null = null;
+
+/**
+ * Must run directly inside the click handler: opens the claude.ai dictation (preview).
+ * Does nothing in the full app.
+ */
+export function startDictationFromTap() {
+  const d = claudeApi.dictation;
+  if (!d || d.active()) return;
+  dictationStart = d.start({ language: "de" }).catch((e: { code?: string }) => {
+    if (e?.code === "not_granted" || e?.code === "unavailable") {
+      ui.set({ micDenied: e.code === "not_granted", typed: true });
+      if (e.code === "unavailable") claudeApi.dictation = null;
+    }
+    throw e;
+  });
+}
+
 /** The big mic button was tapped. */
 export function micTapped() {
+  startDictationFromTap();
   tapResolver?.();
 }
 
@@ -91,7 +118,12 @@ function listenTyped(o: ListenOptions): Promise<ListenResult> {
 
 /** Ask for the microphone once, right after the first tap. */
 export async function requestMic(): Promise<boolean> {
-  if (!hasRecognition) {
+  if (PREVIEW) {
+    // claude.ai asks for the microphone itself at the first tap on "Sprechen".
+    ui.set({ typed: !claudeApi.dictation });
+    return !!claudeApi.dictation;
+  }
+  if (!hasRecognition()) {
     ui.set({ typed: true });
     return false;
   }
@@ -107,7 +139,8 @@ export async function requestMic(): Promise<boolean> {
 
 export async function listen(o: ListenOptions): Promise<ListenResult> {
   if (o.signal?.aborted) return { text: "", reason: "aborted" };
-  if (!hasRecognition || ui.get().typed) return listenTyped(o);
+  if (!hasRecognition() || ui.get().typed) return listenTyped(o);
+  if (needsTapToTalk()) return listenDictation(o);
   if (!settings.get().autoListen) {
     const tapped = await waitTap(o.startTimeoutMs, o.signal);
     if (!tapped) return { text: "", reason: o.signal?.aborted ? "aborted" : "silence" };
@@ -196,5 +229,87 @@ export async function listen(o: ListenOptions): Promise<ListenResult> {
       }
     };
     start();
+  });
+}
+
+// --------------------------------------------------------------- preview: claude.ai dictation
+
+async function listenDictation(o: ListenOptions): Promise<ListenResult> {
+  const d = claudeApi.dictation!;
+  if (!d.active()) {
+    // The child taps "Sprechen" (or the companion). Waiting longer than for hands-free speech.
+    const tapped = await waitTap(o.startTimeoutMs * 2, o.signal);
+    if (!tapped) return { text: "", reason: o.signal?.aborted ? "aborted" : "silence" };
+  }
+  try {
+    await dictationStart;
+  } catch {
+    dictationStart = null;
+    if (ui.get().typed) return listenTyped(o);
+    return { text: "", reason: "silence" };
+  }
+  dictationStart = null;
+  setBed("listening");
+  ui.set({ listening: true, transcript: "", face: "listening" });
+
+  return new Promise<ListenResult>((resolve) => {
+    let finalText = "";
+    let partial = "";
+    let heardAny = false;
+    let done = false;
+    let shortEnd = false;
+    let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+    const all = () => `${finalText} ${partial}`.replace(/\s+/g, " ").trim();
+    const unsubs: (() => void)[] = [];
+    const finish = async (reason: ListenResult["reason"]) => {
+      if (done) return;
+      done = true;
+      clearTimeout(silenceTimer);
+      clearTimeout(startTimer);
+      clearTimeout(maxTimer);
+      // Wait briefly for the last words, then close the microphone before anyone speaks.
+      await Promise.race([d.stop().catch(() => undefined), new Promise((r) => setTimeout(r, 1500))]);
+      unsubs.forEach((u) => u());
+      const text = all();
+      ui.set({ listening: false, face: "idle" });
+      setBed("idle");
+      resolve({ text, reason: text ? "speech" : reason === "aborted" ? "aborted" : "silence" });
+    };
+    const armSilence = () => {
+      clearTimeout(silenceTimer);
+      const ms = shortEnd ? Math.min(o.endSilenceMs, 1300) : o.endSilenceMs;
+      silenceTimer = setTimeout(() => void finish("speech"), ms * TIME_SCALE);
+    };
+    const onText = () => {
+      const text = all();
+      if (!text) return;
+      heardAny = true;
+      ui.set({ transcript: maskText(text) });
+      const p = o.onProgress?.(text);
+      if (p === true) return void finish("speech");
+      if (p === "kurz") shortEnd = true;
+      armSilence();
+    };
+    unsubs.push(
+      d.onPartial(({ text }) => {
+        partial = text;
+        onText();
+      }),
+      d.onFinal(({ text }) => {
+        finalText += text;
+        partial = "";
+        onText();
+      }),
+      d.onState(({ state, reason }) => {
+        if (state !== "idle" || done) return;
+        if (reason === "not_granted") ui.set({ micDenied: true, typed: true });
+        void finish(reason === "stopped" ? "speech" : "silence");
+      }),
+    );
+    const startTimer = setTimeout(() => {
+      if (!heardAny) void finish("silence");
+    }, o.startTimeoutMs * TIME_SCALE);
+    const maxTimer = setTimeout(() => void finish("speech"), (o.maxMs ?? 45_000) * TIME_SCALE);
+    o.signal?.addEventListener("abort", () => void finish("aborted"));
   });
 }
