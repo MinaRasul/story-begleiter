@@ -25,7 +25,7 @@ export function fixedLines() {
     }
     const c = b.companion;
     Object.values(c.welcome).forEach((t) => add(n, t));
-    [c.readFirst, c.readNext, c.theaterStart, c.improvIntro, c.askContinue, c.softCap, c.helpPrefix, c.readRest, c.ending, c.goodbye, ...c.praise].forEach((t) => add(n, t));
+    [c.chatWelcome, c.chatInvite, c.resume, c.afterEnd, c.farewell, ...c.thinking, c.readFirst, c.readNext, c.theaterStart, c.improvIntro, c.askContinue, c.softCap, c.helpPrefix, c.readRest, c.ending, c.goodbye, ...c.praise].forEach((t) => add(n, t));
     const s = b.safety;
     [...s.curse, s.curseRepeated, ...s.jailbreak, s.sensitive, ...Object.values(s.danger), ...Object.values(s.big), s.personal, ...s.fallback].forEach((t) => add(n, t));
     for (const [who, list] of Object.entries(s.improvFallback)) list.forEach((t) => add(who, t));
