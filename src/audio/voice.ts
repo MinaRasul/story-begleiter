@@ -5,6 +5,7 @@
  *   3. browser voice (speechSynthesis) as fallback
  * The mouth of the companion follows the audio level.
  */
+import { PREVIEW } from "../config";
 import { audioKey } from "../shared/audioKey";
 import type { Book } from "../shared/types";
 import { settings } from "../state/settings";
@@ -15,6 +16,10 @@ import { audioContext, setBed, voiceOutput } from "./sound";
 let serverVoice: boolean | null = null;
 /** Ask the server once whether it can produce voices. */
 export async function checkServer(): Promise<{ ai: boolean; voice: boolean }> {
+  if (PREVIEW) {
+    serverVoice = false;
+    return { ai: false, voice: false };
+  }
   try {
     const r = await fetch("/api/health");
     const j = (await r.json()) as { ai: boolean; voice: boolean };

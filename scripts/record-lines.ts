@@ -22,7 +22,7 @@ const manifest = (bookId: string) => {
   return byBook.get(bookId)!;
 };
 
-const missing = lines.filter((l) => !manifest(l.book)[l.key] || !existsSync(`public${manifest(l.book)[l.key]}`));
+const missing = lines.filter((l) => !manifest(l.book)[l.key] || !existsSync(`public/${manifest(l.book)[l.key]}`));
 const chars = missing.reduce((a, l) => a + l.text.length, 0);
 console.log(`${missing.length} von ${lines.length} Sätzen fehlen noch (${chars} Zeichen ≈ ${chars} Credits).`);
 for (const l of missing) console.log(`  ${l.speaker}: ${l.text}`);
@@ -53,7 +53,7 @@ for (const l of missing) {
   const dir = `public/audio/${l.book}`;
   mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/${l.key}.mp3`, Buffer.from(await r.arrayBuffer()));
-  manifest(l.book)[l.key] = `/audio/${l.book}/${l.key}.mp3`;
+  manifest(l.book)[l.key] = `audio/${l.book}/${l.key}.mp3`;
   writeFileSync(manifestPath(l.book), JSON.stringify(Object.fromEntries(Object.entries(manifest(l.book)).sort()), null, 1) + "\n");
   console.log(`✓ ${l.speaker}: ${l.text}`);
 }

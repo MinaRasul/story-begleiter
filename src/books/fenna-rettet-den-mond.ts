@@ -6,8 +6,8 @@ import audio from "./audio/fenna-rettet-den-mond.json";
  * Pictures: public/books/fenna-rettet-den-mond/  (cover.jpg, s1.jpg … s5.jpg)
  * Recorded lines: public/audio/fenna-rettet-den-mond/  (map in ./audio/fenna-rettet-den-mond.json)
  */
-const DIR = "/books/fenna-rettet-den-mond";
-const SFX = "/audio/sfx";
+const DIR = "books/fenna-rettet-den-mond";
+const SFX = "audio/sfx";
 
 export const fenna: Book = {
   id: "fenna-rettet-den-mond",

@@ -94,8 +94,15 @@ export function ParentArea({ onBack, onInfo, onDeleted }: { onBack: () => void; 
       setMsg("Als Textdatei gespeichert.");
     }
   };
+  const [sure, setSure] = useState(false);
   const del = () => {
-    if (!confirm("Alle Protokolle und den Vornamen von diesem Gerät löschen?")) return;
+    if (!sure) {
+      setSure(true);
+      setMsg("Nochmal tippen zum Löschen.");
+      setTimeout(() => setSure(false), 5000);
+      return;
+    }
+    setSure(false);
     deleteAllData();
     setSessions([]);
     onDeleted();
@@ -134,7 +141,7 @@ export function ParentArea({ onBack, onInfo, onDeleted }: { onBack: () => void; 
               JSON herunterladen
             </button>
             <button className="btn btn--danger" onClick={del}>
-              Alle Daten löschen
+              {sure ? "Wirklich alles löschen?" : "Alle Daten löschen"}
             </button>
             {msg && <span className="msg">{msg}</span>}
           </div>

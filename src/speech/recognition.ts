@@ -4,6 +4,7 @@
  * Hands-free: the story engine calls listen() whenever it is the child's turn.
  */
 import { setBed, playSfx } from "../audio/sound";
+import { PREVIEW } from "../config";
 import { maskText } from "../shared/safety/words";
 import { settings } from "../state/settings";
 import { TIME_SCALE } from "../state/store";
@@ -14,7 +15,7 @@ type SR = any;
 const SRClass: (new () => SR) | undefined =
   typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
 
-export const hasRecognition = !!SRClass;
+export const hasRecognition = !!SRClass && !PREVIEW;
 
 export interface ListenOptions {
   /** Silence after the last word that ends the turn. */

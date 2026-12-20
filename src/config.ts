@@ -8,6 +8,12 @@ export const APP = {
   companionKind: "Geschichten-Begleiter",
 } as const;
 
+/**
+ * Preview build (VITE_VORSCHAU=1): a static copy that runs without the server, e.g. as a claude.ai page.
+ * No microphone (answers are typed), no live AI (pre-written safe lines), recorded voices + browser voice.
+ */
+export const PREVIEW = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_VORSCHAU === "1";
+
 /** Default values of the settings in the parent area. */
 export const DEFAULT_SETTINGS = {
   /** Silence after which a spoken conversation answer counts as finished (ms). */

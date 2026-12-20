@@ -5,6 +5,7 @@ import { Book } from "../components/Book";
 import { Companion } from "../components/Companion";
 import { HoldButton } from "../components/ParentGate";
 import { StoryEngine } from "../engine/session";
+import { PREVIEW } from "../config";
 import { MODES, type Book as BookT, type Mode } from "../shared/types";
 import { soundPrefs } from "../state/settings";
 import { resetUi, ui } from "../state/ui";
@@ -176,7 +177,13 @@ export function Reading({
           <button className="btn btn--big btn--primary startoverlay__btn" onClick={begin}>
             ▶ Geschichte starten
           </button>
-          <p>{hasRecognition ? "Danach hört der Begleiter von selbst zu, wenn du dran bist." : "Dieser Browser kann keine Sprache erkennen – du kannst deine Antworten tippen."}</p>
+          <p>
+            {PREVIEW
+              ? "Vorschau: ohne Mikrofon und ohne KI. Antworten werden unten getippt; der Begleiter antwortet mit vorgeschriebenen Sätzen."
+              : hasRecognition
+                ? "Danach hört der Begleiter von selbst zu, wenn du dran bist."
+                : "Dieser Browser kann keine Sprache erkennen – du kannst deine Antworten tippen."}
+          </p>
         </div>
       )}
       {paused && <SafetyPause onResume={() => engine.current?.resume()} />}

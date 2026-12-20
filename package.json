@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "concurrently -k \"vite\" \"tsx watch server/index.ts\"",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "build:vorschau": "VITE_VORSCHAU=1 vite build --outDir dist-vorschau",
     "start": "NODE_ENV=production tsx server/index.ts",
     "test": "vitest run",
     "test:safety": "vitest run tests/safety",

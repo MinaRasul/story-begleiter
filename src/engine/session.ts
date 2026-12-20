@@ -3,6 +3,7 @@
  * Strictly turn-based: it never listens while audio plays.
  */
 import { handleChild } from "../../server/pipeline";
+import { PREVIEW } from "../config";
 import { playSfx } from "../audio/sound";
 import { speak, stopSpeaking } from "../audio/voice";
 import type { ChatRequest, ChatResponse, HistoryEntry } from "../shared/api";
@@ -209,6 +210,7 @@ export class StoryEngine {
     };
     let res: ChatResponse;
     try {
+      if (PREVIEW) throw new Error("Vorschau ohne Server");
       const ctl = new AbortController();
       const t = setTimeout(() => ctl.abort(), 15_000);
       this.ctrl.signal.addEventListener("abort", () => ctl.abort());
@@ -219,7 +221,7 @@ export class StoryEngine {
     } catch {
       this.check();
       res = await handleChild(this.book, req, offlineDeps);
-      res.notes.push("Server nicht erreichbar – Antwort im Browser geprüft");
+      res.notes.push(PREVIEW ? "Vorschau ohne KI – vorgeschriebener Satz" : "Server nicht erreichbar – Antwort im Browser geprüft");
     }
     this.check();
 
