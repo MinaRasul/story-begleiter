@@ -45,6 +45,8 @@ export class StoryEngine {
   /** The line being spoken right now; aborted when the child interrupts. */
   private utter: AbortController | null = null;
   private handlingInterrupt = false;
+  /** Answers since the companion last said it is thinking (so it does not say it every time). */
+  private chatsSinceFiller = 4;
 
   constructor(
     readonly book: Book,
@@ -189,6 +191,7 @@ export class StoryEngine {
     await this.say(this.book.narrator, phase === "vor" ? c.chatWelcome : c.afterEnd);
     let invited = false;
     let silences = 0;
+    let questions = 1;
     for (let exchanges = 0; ; ) {
       this.check();
       const r = await listen({ endSilenceMs: s.conversationEndSilenceMs, startTimeoutMs: s.continueSilenceMs * 1.5, signal: this.ctrl.signal });
@@ -216,7 +219,9 @@ export class StoryEngine {
         return;
       }
       exchanges++;
-      const res = await this.chat(this.book.pages[i], i, "free", r.text, invited ? 2 : 1, exchanges, undefined, phase);
+      // Before the story the welcome is the only question; after it at most one follow-up question.
+      const res = await this.chat(this.book.pages[i], i, "free", r.text, phase === "vor" ? 1 : questions, exchanges, undefined, phase);
+      if (res.askedQuestion) questions++;
       if (res.pause) {
         await this.safetyPause(i);
         if (phase === "nach") return;
@@ -229,7 +234,7 @@ export class StoryEngine {
           invited = true;
           await this.say(this.book.narrator, c.chatInvite);
         } else return;
-      } else if (phase === "vor" && exchanges >= 3 && !invited) {
+      } else if (phase === "vor" && exchanges >= 2 && !invited) {
         invited = true;
         await this.say(this.book.narrator, c.chatInvite);
       }
@@ -355,12 +360,16 @@ export class StoryEngine {
     let res: ChatResponse;
     // A child should not sit in silence: after a moment the companion says it is thinking.
     let filler: Promise<void> | null = null;
+    const fillerDue = this.chatsSinceFiller >= 4;
+    this.chatsSinceFiller++;
     const fillerTimer = setTimeout(() => {
+      if (!fillerDue) return; // otherwise the thinking face alone shows it
+      this.chatsSinceFiller = 0;
       const t = this.book.companion.thinking;
       filler = speak(this.book, this.book.narrator, t[this.history.length % t.length], { signal: this.ctrl.signal, keepFace: true }).then(() => {
         ui.set({ face: "thinking" });
       });
-    }, 2500);
+    }, 7000);
     try {
       res = PREVIEW ? await this.askPreview(req) : await this.askServer(req);
     } finally {
@@ -445,8 +454,9 @@ export class StoryEngine {
         signal: this.ctrl.signal,
         onProgress: (t) => {
           const p = update(`${heard} ${t}`);
-          if (p.matched[p.matched.length - 1] || p.ratio === 1) return true; // reached the end of the line
-          return ratioWithHelp(p.matched, helped) >= s.readingThreshold ? "kurz" : undefined;
+          // Ends only at the last word; otherwise the full pause between words applies, so slow readers are never cut off.
+          if (p.matched[p.matched.length - 1] || p.ratio === 1) return true;
+          return undefined;
         },
       });
       this.check();
@@ -475,8 +485,8 @@ export class StoryEngine {
         update(heard);
         continue;
       }
-      if (r.text && progressed && helps === 0 && r.reason === "speech") {
-        // The child is reading, just slowly: listen on without help.
+      if (r.text && progressed && r.reason === "speech") {
+        // The child is reading, just slowly: listen on without help, as long as new words come.
         continue;
       }
 

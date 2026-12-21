@@ -34,7 +34,7 @@ export interface ListenOptions {
   maxMs?: number;
   /**
    * Called with everything heard so far. Return true to stop now (line finished), or "kurz" when
-   * enough was read: then a shorter pause ends the turn, so the child is never cut off mid-line.
+   * enough was read: then a shorter pause (2.5 s) ends the turn, so the child is never cut off mid-line.
    */
   onProgress?: (textSoFar: string) => boolean | "kurz" | void;
   signal?: AbortSignal;
@@ -179,7 +179,7 @@ export async function listen(o: ListenOptions): Promise<ListenResult> {
     };
     const armSilence = () => {
       clearTimeout(silenceTimer);
-      const ms = shortEnd ? Math.min(o.endSilenceMs, 1300) : o.endSilenceMs;
+      const ms = shortEnd ? Math.min(o.endSilenceMs, 2500) : o.endSilenceMs;
       silenceTimer = setTimeout(() => finish("speech"), ms * TIME_SCALE);
     };
     const startTimer = setTimeout(() => {
@@ -277,7 +277,7 @@ async function listenDictation(o: ListenOptions): Promise<ListenResult> {
     };
     const armSilence = () => {
       clearTimeout(silenceTimer);
-      const ms = shortEnd ? Math.min(o.endSilenceMs, 1300) : o.endSilenceMs;
+      const ms = shortEnd ? Math.min(o.endSilenceMs, 2500) : o.endSilenceMs;
       silenceTimer = setTimeout(() => void finish("speech"), ms * TIME_SCALE);
     };
     const onText = () => {
@@ -308,7 +308,7 @@ async function listenDictation(o: ListenOptions): Promise<ListenResult> {
     );
     const startTimer = setTimeout(() => {
       if (!heardAny) void finish("silence");
-    }, o.startTimeoutMs * TIME_SCALE);
+    }, Math.max(o.startTimeoutMs, 10_000) * TIME_SCALE);
     const maxTimer = setTimeout(() => void finish("speech"), (o.maxMs ?? 45_000) * TIME_SCALE);
     o.signal?.addEventListener("abort", () => void finish("aborted"));
   });

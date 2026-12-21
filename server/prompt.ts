@@ -67,13 +67,14 @@ export function userPrompt(book: Book, req: ChatRequest, childText: string): str
   if (req.kind === "free") {
     if (req.phase === "vor")
       situation.push(
-        "Ihr habt noch nicht angefangen zu lesen. Plaudert erst ein bisschen: Antworte warm auf alles, was das Kind erzählt oder fragt, wie ein lieber Freund zum Vorlesen. Du darfst eine kurze Gegenfrage stellen.",
+        "Ihr habt noch nicht angefangen zu lesen. Plaudert erst ein bisschen: Antworte warm und kurz auf alles, was das Kind erzählt oder fragt, wie ein lieber Freund zum Vorlesen. Stelle keine Fragen: Das Kind soll nicht ausgefragt werden.",
         "Wenn das Kind die Geschichte hören will oder ihr schon ein paar Mal hin und her gesprochen habt, lade es zur Geschichte ein. Verrate nicht, was passiert.",
         "fertig ist true nur, wenn das Kind jetzt mit der Geschichte anfangen will. Dann sag kurz etwas wie: Prima, dann fangen wir an! und stelle keine Frage.",
       );
     else if (req.phase === "nach")
       situation.push(
-        "Die Geschichte ist zu Ende. Plaudert noch ein bisschen über die Geschichte oder über alles, was das Kind erzählen oder fragen möchte. Du darfst eine kurze Gegenfrage stellen.",
+        "Die Geschichte ist zu Ende. Plaudert noch ein bisschen über die Geschichte oder über alles, was das Kind erzählen oder fragen möchte.",
+        req.questionsAskedOnPage < req.settings.maxQuestionsPerPage ? "Du darfst höchstens eine kurze Frage stellen." : "Stelle keine Frage mehr.",
         "fertig ist true, wenn das Kind sich verabschiedet oder nichts mehr erzählen will. Dann verabschiede dich liebevoll.",
       );
     else

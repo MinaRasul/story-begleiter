@@ -138,7 +138,7 @@ export async function handleChild(book: Book, req: ChatRequest, ai: AiDeps): Pro
   // ---- D: rules on the answer
   const allowQuestion =
     (req.kind === "conversation" && req.questionsAskedOnPage < req.settings.maxQuestionsPerPage) ||
-    (req.kind === "free" && req.phase !== "unterbrechung");
+    (req.kind === "free" && req.phase === "nach" && req.questionsAskedOnPage < req.settings.maxQuestionsPerPage);
   const out = checkOutput({
     antwort: res.r.antwort,
     wordLimit: wordLimitFor(req),

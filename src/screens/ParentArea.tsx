@@ -151,8 +151,8 @@ export function ParentArea({ onBack, onInfo, onDeleted }: { onBack: () => void; 
         <section className="parentsec settings">
           <Range label="Stille bis Ende einer Antwort (Gespräch)" k="conversationEndSilenceMs" min={1000} max={5000} step={250} unit=" s" scale={1000} />
           <Range label="Stille nach „Sollen wir weiterlesen?“" k="continueSilenceMs" min={4000} max={20000} step={1000} unit=" s" scale={1000} />
-          <Range label="Pause zwischen Wörtern beim Vorlesen" k="readingWordGapMs" min={2000} max={8000} step={500} unit=" s" scale={1000} />
-          <Range label="Stille bis zur Lesehilfe" k="readingHelpSilenceMs" min={3000} max={12000} step={500} unit=" s" scale={1000} />
+          <Range label="Pause zwischen Wörtern beim Vorlesen" k="readingWordGapMs" min={2000} max={12000} step={500} unit=" s" scale={1000} />
+          <Range label="Stille bis zur Lesehilfe" k="readingHelpSilenceMs" min={3000} max={20000} step={500} unit=" s" scale={1000} />
           <Range label="Fragen des Begleiters pro Seite" k="maxQuestionsPerPage" min={1} max={4} step={1} />
           <Range label="Gesprächsrunden pro Seite (Obergrenze)" k="maxExchangesPerPage" min={2} max={15} step={1} />
           <Range label="Sprechtempo" k="voiceSpeed" min={0.7} max={1.2} step={0.05} unit="×" />

@@ -21,9 +21,9 @@ export const DEFAULT_SETTINGS = {
   /** Silence after "Sollen wir weiterlesen?" before the page turns (ms). */
   continueSilenceMs: 8000,
   /** While reading aloud: pause allowed between two words (ms). */
-  readingWordGapMs: 4000,
+  readingWordGapMs: 6000,
   /** While reading aloud: silence before the companion helps (ms). */
-  readingHelpSilenceMs: 6000,
+  readingHelpSilenceMs: 10000,
   /** Questions the companion itself may ask per page (page question + follow-ups). */
   maxQuestionsPerPage: 2,
   /** Soft cap of conversation exchanges per page. */

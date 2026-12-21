@@ -1,7 +1,8 @@
 import { DEFAULT_SETTINGS, type Settings } from "../config";
 import { createStore } from "./store";
 
-const KEY = "sb.settings";
+// v2: longer reading pauses. Old saved values are not taken over.
+const KEY = "sb.settings.v2";
 const SOUND_KEY = "sb.sound";
 
 function load<T extends object>(key: string, fallback: T): T {
