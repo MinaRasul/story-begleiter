@@ -67,6 +67,18 @@ export function isRecorded(speaker: Speaker, text: string) {
   return have.has(lineKey(speaker, text));
 }
 
+const warmed = new Set<string>();
+/** Loads the recordings ahead of time, so lines follow each other without a pause. */
+export function prefetch(lines: [Speaker, string][]) {
+  if (TEST) return;
+  for (const [sp, t] of lines) {
+    const k = lineKey(sp, t);
+    if (!have.has(k) || warmed.has(k)) continue;
+    warmed.add(k);
+    void fetch(`audio/${k}.mp3`).catch(() => warmed.delete(k));
+  }
+}
+
 /** Speaks one line. Resolves when finished or stopped. */
 export function say(speaker: Speaker, text: string, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.resolve();

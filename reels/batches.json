@@ -1,252 +1,384 @@
 {
- "A": [
-  {
-   "key": "erzaehlerin-9e928597",
-   "speaker": "erzaehlerin",
-   "text": "Hey! Los geht's. Wir lesen zusammen!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-892141b7",
-   "speaker": "erzaehlerin",
-   "text": "Oh, toll!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-403b28c4",
-   "speaker": "erzaehlerin",
-   "text": "Ja, genau!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-758a6783",
-   "speaker": "erzaehlerin",
-   "text": "Super Idee!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-baeafa2f",
-   "speaker": "erzaehlerin",
-   "text": "Hihi, schön!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-809867f9",
-   "speaker": "erzaehlerin",
-   "text": "Erzähl mal! Was siehst du?",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-b4ee044c",
-   "speaker": "erzaehlerin",
-   "text": "Jetzt erzähle ich deine Geschichte!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-8b580014",
-   "speaker": "erzaehlerin",
-   "text": "Das war deine Geschichte. Super!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-20a29805",
-   "speaker": "erzaehlerin",
-   "text": "Jetzt du! Lies mal vor.",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-9d23f38e",
-   "speaker": "erzaehlerin",
-   "text": "Ich lese mit dir:",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-eadf615d",
-   "speaker": "erzaehlerin",
-   "text": "Du bist dran!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-425ad6b9",
-   "speaker": "erzaehlerin",
-   "text": "Super gelesen!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-7cfdd29f",
-   "speaker": "erzaehlerin",
-   "text": "Toll gemacht!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-609685af",
-   "speaker": "erzaehlerin",
-   "text": "Nächste Geschichte!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-f2af3743",
-   "speaker": "erzaehlerin",
-   "text": "Alle Geschichten geschafft. Bravo!",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-b15454d9",
-   "speaker": "erzaehlerin",
-   "text": "Ja? Ich höre dir zu.",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-b30c1550",
-   "speaker": "erzaehlerin",
-   "text": "Oh, spannend! Komm, wir schauen weiter.",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-b4caa22e",
-   "speaker": "erzaehlerin",
-   "text": "Das ist eine gute Frage! Was meinst du denn?",
-   "story": "-"
-  },
-  {
-   "key": "erzaehlerin-f3acc69b",
-   "speaker": "erzaehlerin",
-   "text": "So, weiter geht's!",
-   "story": "-"
-  }
- ],
- "B": [
-  {
-   "key": "erzaehlerin-946d67d8",
-   "speaker": "erzaehlerin",
-   "text": "Schau mal! Was fehlt am Himmel?",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-a7fa7484",
-   "speaker": "erzaehlerin",
-   "text": "Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf. Der Mond war verschwunden!",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-39393c55",
-   "speaker": "erzaehlerin",
-   "text": "Nacht. Kein Mond.",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-9c935983",
-   "speaker": "erzaehlerin",
-   "text": "Wen trifft Fenna da?",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-e447cc54",
-   "speaker": "erzaehlerin",
-   "text": "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-b856ceaf",
-   "speaker": "erzaehlerin",
-   "text": "Oh! Was ist mit dem Mond passiert?",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-f1e490ff",
-   "speaker": "erzaehlerin",
-   "text": "Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-0d3d7d13",
-   "speaker": "erzaehlerin",
-   "text": "Wie geht es aus?",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-81b5b9f2",
-   "speaker": "erzaehlerin",
-   "text": "Fenna und Olli zogen und wackelten, bis der Mond frei war. Nun leuchtete er wieder hell.",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-aabe14ce",
-   "speaker": "erzaehlerin",
-   "text": "Wackel. Wackel. Plopp!",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-d6c5f18d",
-   "speaker": "erzaehlerin",
-   "text": "Wie hättest du dem Mond geholfen?",
-   "story": "mond"
-  },
-  {
-   "key": "erzaehlerin-dced4f8c",
-   "speaker": "erzaehlerin",
-   "text": "Was sagt Fenna jetzt zum Mond?",
-   "story": "mond"
-  }
- ],
- "C-fenna": [
-  {
-   "key": "fenna-98b54d6a",
-   "speaker": "fenna",
-   "text": "Wo ist er hin?",
-   "story": "mond"
-  },
-  {
-   "key": "fenna-4d338ac5",
-   "speaker": "fenna",
-   "text": "Zeig mir den Weg!",
-   "story": "mond"
-  },
-  {
-   "key": "fenna-d67f8a0c",
-   "speaker": "fenna",
-   "text": "Keine Angst, Mond! Wir helfen dir.",
-   "story": "mond"
-  },
-  {
-   "key": "fenna-0ad8e80b",
-   "speaker": "fenna",
-   "text": "Halt durch, Mond!",
-   "story": "mond"
-  },
-  {
-   "key": "fenna-256b1f9b",
-   "speaker": "fenna",
-   "text": "Wir haben es geschafft!",
-   "story": "mond"
-  }
- ],
- "C-olli": [
-  {
-   "key": "olli-01fefd30",
-   "speaker": "olli",
-   "text": "Huhu! Ich weiß es.",
-   "story": "mond"
-  }
- ],
- "C-mond": [
-  {
-   "key": "mond-56d2e57e",
-   "speaker": "mond",
-   "text": "Ich stecke fest.",
-   "story": "mond"
-  },
-  {
-   "key": "mond-d494efe3",
-   "speaker": "mond",
-   "text": "Ich bin frei!",
-   "story": "mond"
-  },
-  {
-   "key": "mond-c9cc75cc",
-   "speaker": "mond",
-   "text": "Oh, danke, kleine Fenna!",
-   "story": "mond"
-  }
- ]
+"A": [
+{
+"key": "erzaehlerin-9e928597",
+"speaker": "erzaehlerin",
+"text": "Hey! Los geht's. Wir lesen zusammen!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-892141b7",
+"speaker": "erzaehlerin",
+"text": "Oh, toll!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-403b28c4",
+"speaker": "erzaehlerin",
+"text": "Ja, genau!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-758a6783",
+"speaker": "erzaehlerin",
+"text": "Super Idee!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-baeafa2f",
+"speaker": "erzaehlerin",
+"text": "Hihi, schön!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-809867f9",
+"speaker": "erzaehlerin",
+"text": "Erzähl mal! Was siehst du?",
+"story": "-"
+},
+{
+"key": "erzaehlerin-b4ee044c",
+"speaker": "erzaehlerin",
+"text": "Jetzt erzähle ich deine Geschichte!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-8b580014",
+"speaker": "erzaehlerin",
+"text": "Das war deine Geschichte. Super!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-20a29805",
+"speaker": "erzaehlerin",
+"text": "Jetzt du! Lies mal vor.",
+"story": "-"
+},
+{
+"key": "erzaehlerin-9d23f38e",
+"speaker": "erzaehlerin",
+"text": "Ich lese mit dir:",
+"story": "-"
+},
+{
+"key": "erzaehlerin-eadf615d",
+"speaker": "erzaehlerin",
+"text": "Du bist dran!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-425ad6b9",
+"speaker": "erzaehlerin",
+"text": "Super gelesen!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-7cfdd29f",
+"speaker": "erzaehlerin",
+"text": "Toll gemacht!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-609685af",
+"speaker": "erzaehlerin",
+"text": "Nächste Geschichte!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-f2af3743",
+"speaker": "erzaehlerin",
+"text": "Alle Geschichten geschafft. Bravo!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-b15454d9",
+"speaker": "erzaehlerin",
+"text": "Ja? Ich höre dir zu.",
+"story": "-"
+},
+{
+"key": "erzaehlerin-b30c1550",
+"speaker": "erzaehlerin",
+"text": "Oh, spannend! Komm, wir schauen weiter.",
+"story": "-"
+},
+{
+"key": "erzaehlerin-b4caa22e",
+"speaker": "erzaehlerin",
+"text": "Das ist eine gute Frage! Was meinst du denn?",
+"story": "-"
+},
+{
+"key": "erzaehlerin-f3acc69b",
+"speaker": "erzaehlerin",
+"text": "So, weiter geht's!",
+"story": "-"
+}
+],
+"B": [
+{
+"key": "erzaehlerin-946d67d8",
+"speaker": "erzaehlerin",
+"text": "Schau mal! Was fehlt am Himmel?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-a7fa7484",
+"speaker": "erzaehlerin",
+"text": "Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf. Der Mond war verschwunden!",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-39393c55",
+"speaker": "erzaehlerin",
+"text": "Nacht. Kein Mond.",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-9c935983",
+"speaker": "erzaehlerin",
+"text": "Wen trifft Fenna da?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-e447cc54",
+"speaker": "erzaehlerin",
+"text": "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-b856ceaf",
+"speaker": "erzaehlerin",
+"text": "Oh! Was ist mit dem Mond passiert?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-f1e490ff",
+"speaker": "erzaehlerin",
+"text": "Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-0d3d7d13",
+"speaker": "erzaehlerin",
+"text": "Wie geht es aus?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-81b5b9f2",
+"speaker": "erzaehlerin",
+"text": "Fenna und Olli zogen und wackelten, bis der Mond frei war. Nun leuchtete er wieder hell.",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-aabe14ce",
+"speaker": "erzaehlerin",
+"text": "Wackel. Wackel. Plopp!",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-d6c5f18d",
+"speaker": "erzaehlerin",
+"text": "Wie hättest du dem Mond geholfen?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-dced4f8c",
+"speaker": "erzaehlerin",
+"text": "Was sagt Fenna jetzt zum Mond?",
+"story": "mond"
+}
+],
+"C-fenna": [
+{
+"key": "fenna-98b54d6a",
+"speaker": "fenna",
+"text": "Wo ist er hin?",
+"story": "mond"
+},
+{
+"key": "fenna-4d338ac5",
+"speaker": "fenna",
+"text": "Zeig mir den Weg!",
+"story": "mond"
+},
+{
+"key": "fenna-d67f8a0c",
+"speaker": "fenna",
+"text": "Keine Angst, Mond! Wir helfen dir.",
+"story": "mond"
+},
+{
+"key": "fenna-0ad8e80b",
+"speaker": "fenna",
+"text": "Halt durch, Mond!",
+"story": "mond"
+},
+{
+"key": "fenna-256b1f9b",
+"speaker": "fenna",
+"text": "Wir haben es geschafft!",
+"story": "mond"
+}
+],
+"C-olli": [
+{
+"key": "olli-01fefd30",
+"speaker": "olli",
+"text": "Huhu! Ich weiß es.",
+"story": "mond"
+}
+],
+"C-mond": [
+{
+"key": "mond-56d2e57e",
+"speaker": "mond",
+"text": "Ich stecke fest.",
+"story": "mond"
+},
+{
+"key": "mond-d494efe3",
+"speaker": "mond",
+"text": "Ich bin frei!",
+"story": "mond"
+},
+{
+"key": "mond-c9cc75cc",
+"speaker": "mond",
+"text": "Oh, danke, kleine Fenna!",
+"story": "mond"
+}
+],
+"ballon-erzaehlerin": [
+{
+"key": "erzaehlerin-8037e7b4",
+"speaker": "erzaehlerin",
+"text": "Was hat Fenna da gefunden?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-6abac4b3",
+"speaker": "erzaehlerin",
+"text": "Am Morgen fand die kleine Füchsin Fenna einen roten Ballon, der im Busch festhing.",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-567a96db",
+"speaker": "erzaehlerin",
+"text": "Ein Busch. Ein roter Ballon.",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-8f11525c",
+"speaker": "erzaehlerin",
+"text": "Huch! Was passiert mit Fenna?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-762427b5",
+"speaker": "erzaehlerin",
+"text": "Fenna zog an der Schnur. Da kam ein Windstoß, und der Ballon hob sie hoch in die Luft!",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-8365902e",
+"speaker": "erzaehlerin",
+"text": "Ein Windstoß. Hui!",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-25a0337f",
+"speaker": "erzaehlerin",
+"text": "Wer kommt Fenna helfen?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-67e6d9a5",
+"speaker": "erzaehlerin",
+"text": "Da flog die Eule Olli herbei. „Keine Angst, ich bleibe bei dir!“, rief Olli.",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-d3929df9",
+"speaker": "erzaehlerin",
+"text": "Wo landet Fenna?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-f963cbc0",
+"speaker": "erzaehlerin",
+"text": "Olli zeigte ihr den Weg, und Fenna landete sanft auf einer bunten Blumenwiese.",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-746518a8",
+"speaker": "erzaehlerin",
+"text": "Plumps. Mitten in die Blumen.",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-d7ac252c",
+"speaker": "erzaehlerin",
+"text": "Wohin würdest du mit einem Ballon fliegen?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-4f6d4274",
+"speaker": "erzaehlerin",
+"text": "Was erzählt Fenna jetzt Olli?",
+"story": "ballon"
+}
+],
+"ballon-fenna": [
+{
+"key": "fenna-07678c9c",
+"speaker": "fenna",
+"text": "Oh! Der ist ja schön!",
+"story": "ballon"
+},
+{
+"key": "fenna-33e81991",
+"speaker": "fenna",
+"text": "Hilfe! Ich fliege!",
+"story": "ballon"
+},
+{
+"key": "fenna-97664e02",
+"speaker": "fenna",
+"text": "Danke, Olli! Wie komme ich wieder runter?",
+"story": "ballon"
+},
+{
+"key": "fenna-2b6525a6",
+"speaker": "fenna",
+"text": "Wie komme ich runter?",
+"story": "ballon"
+},
+{
+"key": "fenna-cfbba219",
+"speaker": "fenna",
+"text": "Das war toll! Danke, Olli!",
+"story": "ballon"
+}
+],
+"ballon-olli": [
+{
+"key": "olli-7da0f391",
+"speaker": "olli",
+"text": "Keine Angst! Ich bin da.",
+"story": "ballon"
+},
+{
+"key": "olli-f92a8609",
+"speaker": "olli",
+"text": "Langsam. Und jetzt: loslassen!",
+"story": "ballon"
+},
+{
+"key": "olli-23d37364",
+"speaker": "olli",
+"text": "Huhu! Das war ein Abenteuer!",
+"story": "ballon"
+}
+]
 }

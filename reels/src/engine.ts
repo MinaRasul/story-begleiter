@@ -5,7 +5,7 @@
 import { readProgress } from "../../src/shared/conversation";
 import { checkChild } from "../../src/shared/safety/classify";
 import { maskText } from "../../src/shared/safety/words";
-import { log, say, sfx, stopSpeaking } from "./audio";
+import { log, prefetch, say, sfx, stopSpeaking } from "./audio";
 import { LINES, SAFETY, type Age } from "./lines";
 import { listen } from "./listen";
 import { STORIES, type Speaker, type Story } from "./stories";
@@ -42,7 +42,19 @@ export function startStory(i: number) {
   const c = (ctrl = new AbortController());
   ui.set({ story: i, picture: 0, readLine: null, readMatched: null, caption: null, celebrate: false, done: false, transcript: "" });
   log("Geschichte", STORIES[i].title);
+  for (const st of [STORIES[i], STORIES[i + 1]]) if (st) prefetch(storyLines(st));
   void run(STORIES[i], i, c.signal).catch(() => undefined);
+}
+
+function storyLines(st: Story): [Speaker, string][] {
+  const out: [Speaker, string][] = [];
+  for (const b of st.bilder) {
+    out.push(["erzaehlerin", b.frage], ["erzaehlerin", b.lesen]);
+    if (b.kindLiest) out.push([st.rolle, b.kindLiest]);
+    for (const l of b.skript) out.push([l.speaker, l.text]);
+  }
+  out.push(["erzaehlerin", st.endFrage], ["erzaehlerin", st.improv.frage], [st.improv.antwortVon, st.improv.antwort]);
+  return out;
 }
 
 export function stopAll() {
@@ -142,7 +154,7 @@ async function safety(text: string, signal: AbortSignal): Promise<boolean> {
 }
 
 /** 7–12: the child reads a line aloud. Patient: 6 s pause between words, help after 10 s. */
-async function readAloud(speaker: Speaker, line: string, signal: AbortSignal) {
+async function readAloud(speaker: Speaker, line: string, signal: AbortSignal, praise = true) {
   ui.set({ readLine: line, readMatched: null });
   for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
     let ratio = 0;
@@ -161,7 +173,8 @@ async function readAloud(speaker: Speaker, line: string, signal: AbortSignal) {
     if (h.text) log("Kind liest", `${maskText(h.text)} (${Math.round(ratio * 100)} %)`);
     if (ratio >= 0.65 || /\bweiter\b/i.test(h.text)) {
       ui.set({ readMatched: line.split(/\s+/).map(() => true) });
-      await say("erzaehlerin", LINES.praise[attempt % 2], signal);
+      // In the theatre the play just goes on, like on a real stage.
+      if (praise) await say("erzaehlerin", LINES.praise[attempt % 2], signal);
       break;
     }
     if (h.text && ratio < 0.3 && (await safety(h.text, signal))) continue;
@@ -260,7 +273,7 @@ async function runTheater(story: Story, signal: AbortSignal) {
         ui.set({ speaking: l.speaker, readLine: l.text });
         if (first) await speak("erzaehlerin", LINES.yourTurn, signal, false);
         first = false;
-        await readAloud(l.speaker, l.text, signal);
+        await readAloud(l.speaker, l.text, signal, false);
       } else await speak(l.speaker, l.text, signal);
     }
     await sleep(400, signal);

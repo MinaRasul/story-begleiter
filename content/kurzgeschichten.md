@@ -44,7 +44,7 @@ Kind spricht: **Fenna**. Improvisation am Ende: „Was sagt Fenna jetzt zum Mond
 
 ---
 
-## Geschichte 2 · Olli und der rote Ballon
+## Geschichte 2 · Fenna und der rote Ballon
 
 Bilder: 1 Olli findet einen roten Ballon, der an einem Ast hängt · 2 der Ballon hebt Olli hoch in die Luft · 3 Olli schwebt über den Wald, Fenna winkt von unten · 4 der Ballon landet sanft auf einer Blumenwiese, Fenna und Olli umarmen sich
 
