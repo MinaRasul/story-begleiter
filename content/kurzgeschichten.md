@@ -29,7 +29,7 @@ Ende: Begleiter erzählt die Geschichte mit den Ideen des Kindes in 3–4 kurzen
 
 **7–10 (mittellange Sätze):**
 1. Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf. Der Mond war verschwunden!
-2. Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte sie leise.
+2. Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.
 3. Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.
 4. Fenna und Olli zogen und wackelten, bis der Mond frei war. Nun leuchtete er wieder hell.
 Kind liest: **„Keine Angst, Mond! Wir helfen dir.“** (Bild 3)

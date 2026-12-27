@@ -35,6 +35,19 @@ export interface Story {
   improv: { frage: string; antwortVon: Speaker; antwort: string };
 }
 
+/**
+ * ElevenLabs voices (German library voices), swappable in one place.
+ * Recordings are made once with eleven_multilingual_v2 and stored in public/audio.
+ */
+export const VOICES: Record<Speaker, { id: string; name: string }> = {
+  erzaehlerin: { id: "NgJT2MH21QwkYX8nxGmP", name: "Annabell – warm, klar" },
+  fenna: { id: "VD1if7jDVYtAKs4P0FIY", name: "Milly Maple – hell, neugierig" },
+  olli: { id: "6qywo1mnr9QS1iNi67no", name: "Hannes – tief, freundlich" },
+  mond: { id: "KSCfwwaXLQsqVymGuS2M", name: "Auré Lia – sanft, verträumt" },
+  igel: { id: "DsJNFaZXbVnwO9Nycgo3", name: "Barnaby – frech, lustig" },
+  schnecke: { id: "xLCJR8xcZX2YjImGFyGw", name: "Skittle Bee – frisch, neugierig" },
+};
+
 export const NAMES: Record<Speaker, string> = {
   erzaehlerin: "Erzählerin",
   fenna: "Fenna",
@@ -62,7 +75,7 @@ export const STORIES: Story[] = [
       {
         img: "mond-2",
         frage: "Wen trifft Fenna da?",
-        lesen: "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte sie leise.",
+        lesen: "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.",
         skript: [
           { speaker: "olli", text: "Huhu! Ich weiß es." },
           { speaker: "fenna", text: "Zeig mir den Weg!", kind: true },

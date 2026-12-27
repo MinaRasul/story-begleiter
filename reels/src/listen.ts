@@ -66,7 +66,8 @@ export async function listen(o: ListenOpts): Promise<Heard> {
     return end(t === "(still)" ? "" : t);
   }
 
-  if (!canListen()) {
+  if (!canListen() || ui.get().typed) {
+    if (!TEST) ui.set({ typed: true });
     return new Promise((resolve) => {
       const timer = setTimeout(() => fin(""), o.startMs * 3);
       const fin = (t: string) => {
@@ -130,9 +131,13 @@ export async function listen(o: ListenOpts): Promise<Heard> {
       // Some browsers stop on their own after a short pause: restart until our own timers end the turn.
       rec.onend = () => !done && setTimeout(start, 150);
       rec.onerror = (e: any) => {
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") {
+          // No microphone here: switch to typing for this and all later turns.
+          done = true;
+          clearTimeout(startT);
+          clearTimeout(maxT);
           ui.set({ typed: true });
-          fin();
+          void listen(o).then(resolve);
         }
       };
       try {
