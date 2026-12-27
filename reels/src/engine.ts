@@ -214,33 +214,50 @@ async function run(story: Story, index: number, signal: AbortSignal) {
 
 /** 4–6: only pictures. One tiny question per picture, then the child's own story is told back. */
 async function runBilder(story: Story, signal: AbortSignal) {
-  const ideas: (string | null)[] = [];
   for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
+    const b = story.bilder[p];
     ui.set({ picture: p });
-    await speak("erzaehlerin", story.bilder[p].frage, signal);
-    let h = await hear(signal, 2000, 7000);
-    if (h.silent && !signal.aborted) {
-      await speak("erzaehlerin", LINES.quietHint, signal, false);
-      h = await hear(signal, 2000, 7000);
-    }
+    await speak("erzaehlerin", b.frage, signal);
+    const h = await hear(signal, 2000, 7000);
     if (signal.aborted) return;
-    if (h.text && !(await safety(h.text, signal))) {
-      ideas[p] = maskText(h.text);
-      await speak("erzaehlerin", react(), signal, false);
-    } else ideas[p] = null;
-  }
-  const told = ideas.map((t, p) => (t ? { p, t } : null)).filter(Boolean) as { p: number; t: string }[];
-  if (!told.length || signal.aborted) return;
-  await say("erzaehlerin", LINES.retellStart, signal);
-  for (let i = 0; i < told.length && !signal.aborted; i++) {
-    const { p, t } = told[i];
-    const lead = i === 0 ? "" : i === told.length - 1 ? "Und zum Schluss: " : "Und dann: ";
-    ui.set({ picture: p, caption: t });
-    await say("erzaehlerin", lead + t, signal);
+    if (h.text && (await safety(h.text, signal))) continue;
+    const kind = answerKind(h.text, b.stichworte);
+    log("Antwort", kind === "right" ? "richtig erkannt" : kind === "idea" ? "eigene Idee" : kind === "dunno" ? "weiß nicht" : "keine Antwort");
+    if (kind === "right") await speak("erzaehlerin", LINES.right[rightN++ % 2], signal, false);
+    else {
+      // Lead the child: tell what happens, in the book's words.
+      await speak("erzaehlerin", kind === "idea" ? LINES.idea : kind === "dunno" ? LINES.dontKnow : LINES.quietTell, signal, false);
+      ui.set({ caption: b.lesen });
+      await speak("erzaehlerin", b.lesen, signal, false);
+      ui.set({ caption: null });
+    }
     await sleep(300, signal);
   }
-  ui.set({ caption: null });
-  await say("erzaehlerin", LINES.retellEnd, signal);
+  if (signal.aborted) return;
+  await openQuestion(story.endFrage, signal);
+}
+
+let rightN = 0;
+
+/** Is the answer what the picture shows, an own idea, "weiß nicht", or nothing? */
+export function answerKind(text: string, keys: string[]): "right" | "idea" | "dunno" | "silent" {
+  const t = text.toLowerCase().replace(/ß/g, "ss").replace(/[^a-zäöü ]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return "silent";
+  if (/\b(weiss|weis|wees) (ich |es |das )*(nicht|nich|net)\b|keine ahnung|kein plan|^(ich weiss nicht|weiss nicht|nö|nee|nein|hm+|äh+m*|öhm|ähm|ka)$/.test(t)) return "dunno";
+  const words = t.split(" ");
+  if (keys.some((k) => words.some((w) => w.startsWith(k.replace(/ß/g, "ss").slice(0, Math.max(4, Math.min(k.length, 6))))))) return "right";
+  if (words.length < 2 && t.length < 4) return "dunno";
+  return "idea";
+}
+
+/** An open question (no right answer): praise ideas, never push. */
+async function openQuestion(q: string, signal: AbortSignal) {
+  await speak("erzaehlerin", q, signal);
+  const h = await hear(signal, 2000, 8000);
+  if (signal.aborted || (h.text && (await safety(h.text, signal)))) return;
+  const kind = answerKind(h.text, []);
+  if (kind === "idea" || kind === "right") await say("erzaehlerin", react(), signal);
+  else if (kind === "dunno") await say("erzaehlerin", LINES.noIdea, signal);
 }
 
 /** 7–10: medium sentences read aloud; the child reads one sentence; one question at the end. */
@@ -257,9 +274,7 @@ async function runLesen(story: Story, signal: AbortSignal) {
     await sleep(500, signal);
   }
   if (signal.aborted) return;
-  await speak("erzaehlerin", story.endFrage, signal);
-  const h = await hear(signal, 2000, 8000);
-  if (h.text && !(await safety(h.text, signal))) await say("erzaehlerin", react(), signal);
+  await openQuestion(story.endFrage, signal);
 }
 
 /** 11–12: very short lines like a script; the child plays one role; one improvisation at the end. */
@@ -281,5 +296,8 @@ async function runTheater(story: Story, signal: AbortSignal) {
   if (signal.aborted) return;
   await speak("erzaehlerin", story.improv.frage, signal);
   const h = await hear(signal, 2500, 9000);
-  if (h.text && !(await safety(h.text, signal))) await say(story.improv.antwortVon, story.improv.antwort, signal);
+  if (signal.aborted || (h.text && (await safety(h.text, signal)))) return;
+  // The character only answers in role when the child actually said something.
+  if (answerKind(h.text, []) === "idea") await say(story.improv.antwortVon, story.improv.antwort, signal);
+  else await say("erzaehlerin", LINES.noIdea, signal);
 }

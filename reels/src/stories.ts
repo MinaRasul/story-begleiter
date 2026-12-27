@@ -15,6 +15,8 @@ export interface Picture {
   img: string;
   /** 4–6: one very short question about the picture. */
   frage: string;
+  /** 4–6: words that show the child understood the picture (a match gets "Ja, genau!"). */
+  stichworte: string[];
   /** 7–10: one or two medium-length sentences. */
   lesen: string;
   /** 7–10: the child reads this sentence aloud (one per story). */
@@ -65,6 +67,7 @@ export const STORIES: Story[] = [
     bilder: [
       {
         img: "mond-1",
+        stichworte: ["mond"],
         frage: "Schau mal! Was fehlt am Himmel?",
         lesen: "Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf. Der Mond war verschwunden!",
         skript: [
@@ -74,6 +77,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "mond-2",
+        stichworte: ["eule", "olli", "vogel", "uhu"],
         frage: "Wen trifft Fenna da?",
         lesen: "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.",
         skript: [
@@ -83,6 +87,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "mond-3",
+        stichworte: ["fest", "baum", "weint", "traurig", "ast", "äste", "klemmt", "hängt"],
         frage: "Oh! Was ist mit dem Mond passiert?",
         lesen: "Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.",
         kindLiest: "Keine Angst, Mond! Wir helfen dir.",
@@ -93,6 +98,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "mond-4",
+        stichworte: ["frei", "hell", "raus", "leucht", "geschafft", "fliegt", "himmel"],
         frage: "Wie geht es aus?",
         lesen: "Fenna und Olli zogen und wackelten, bis der Mond frei war. Nun leuchtete er wieder hell.",
         skript: [
@@ -112,6 +118,7 @@ export const STORIES: Story[] = [
     bilder: [
       {
         img: "ballon-1",
+        stichworte: ["ballon", "luftballon"],
         frage: "Was hat Fenna da gefunden?",
         lesen: "Am Morgen fand die kleine Füchsin Fenna einen roten Ballon, der im Busch festhing.",
         skript: [
@@ -121,6 +128,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "ballon-2",
+        stichworte: ["fliegt", "flieg", "luft", "hoch", "wind", "weg"],
         frage: "Huch! Was passiert mit Fenna?",
         lesen: "Fenna zog an der Schnur. Da kam ein Windstoß, und der Ballon hob sie hoch in die Luft!",
         skript: [
@@ -130,6 +138,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "ballon-3",
+        stichworte: ["olli", "eule", "vogel", "uhu"],
         frage: "Wer kommt Fenna helfen?",
         lesen: "Da flog die Eule Olli herbei. „Keine Angst, ich bleibe bei dir!“, rief Olli.",
         kindLiest: "Danke, Olli! Wie komme ich wieder runter?",
@@ -140,6 +149,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "ballon-4",
+        stichworte: ["wiese", "blumen", "unten", "landet", "boden", "runter"],
         frage: "Wo landet Fenna?",
         lesen: "Olli zeigte ihr den Weg, und Fenna landete sanft auf einer bunten Blumenwiese.",
         skript: [
@@ -159,6 +169,7 @@ export const STORIES: Story[] = [
     bilder: [
       {
         img: "schnecke-1",
+        stichworte: ["igel", "schnecke", "rennen"],
         frage: "Wer steht da am Start?",
         lesen: "Der Igel und die Schnecke machten ein Wettrennen bis zum großen roten Pilz.",
         skript: [
@@ -168,6 +179,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "schnecke-2",
+        stichworte: ["regen", "regnet", "nass", "rollt", "kugel"],
         frage: "Oh! Was passiert jetzt?",
         lesen: "Der Igel rannte los. Doch plötzlich regnete es, und er rollte sich ganz fest zusammen.",
         skript: [
@@ -177,6 +189,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "schnecke-3",
+        stichworte: ["schnecke"],
         frage: "Wer kommt weiter?",
         lesen: "Die Schnecke mochte den Regen. Sie kroch langsam, aber fröhlich weiter bis zum Pilz.",
         kindLiest: "Langsam ist auch schön!",
@@ -187,6 +200,7 @@ export const STORIES: Story[] = [
       },
       {
         img: "schnecke-4",
+        stichworte: ["igel", "schnecke", "beide", "zusammen", "pilz"],
         frage: "Wer sitzt da unter dem Pilz?",
         lesen: "Die Schnecke rief den nassen Igel zu sich. Zusammen warteten sie unter dem Pilz auf die Sonne.",
         skript: [

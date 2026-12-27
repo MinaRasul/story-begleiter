@@ -380,5 +380,32 @@
 "text": "Huhu! Das war ein Abenteuer!",
 "story": "ballon"
 }
+],
+"lead": [
+{
+"key": "erzaehlerin-eae8a030",
+"speaker": "erzaehlerin",
+"text": "Richtig! Du passt gut auf!"
+},
+{
+"key": "erzaehlerin-8288aed6",
+"speaker": "erzaehlerin",
+"text": "Oh, schöne Idee! Und im Buch passiert das:"
+},
+{
+"key": "erzaehlerin-f079f67b",
+"speaker": "erzaehlerin",
+"text": "Das macht nichts! Ich verrate es dir."
+},
+{
+"key": "erzaehlerin-943affb7",
+"speaker": "erzaehlerin",
+"text": "Schau mal genau hin. Ich verrate es dir."
+},
+{
+"key": "erzaehlerin-e02ed70e",
+"speaker": "erzaehlerin",
+"text": "Das macht nichts. Komm, wir schauen weiter!"
+}
 ]
 }
