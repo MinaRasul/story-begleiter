@@ -1,0 +1,431 @@
+import { useEffect, useRef, useState } from "react";
+import { APP } from "../../src/config";
+import { clearLog, readLog, unlock } from "./audio";
+import { parentContinue, startAge, startStory, stopAll, talkNow } from "./engine";
+import type { Age } from "./lines";
+import { requestMic, submitTyped } from "./listen";
+import { NAMES, STORIES } from "./stories";
+import { ui } from "./store";
+
+export function App() {
+  const screen = ui.use((s) => s.screen);
+  const pause = ui.use((s) => s.pause);
+  return (
+    <>
+      {screen === "start" && <Start />}
+      {screen === "feed" && <Feed />}
+      {screen === "eltern" && <Eltern />}
+      {pause && <Pause />}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ start
+
+const AGES: { age: Age; label: string; sub: string; img: string }[] = [
+  { age: "bilder", label: "4–6", sub: "Bilder-Geschichten", img: "mond-2" },
+  { age: "lesen", label: "7–10", sub: "Zusammen lesen", img: "mond-3" },
+  { age: "theater", label: "11–12", sub: "Theater spielen", img: "mond-1" },
+];
+
+function Start() {
+  const [info, setInfo] = useState(false);
+  const go = (age: Age) => {
+    unlock(); // must be inside the tap
+    void requestMic();
+    startAge(age);
+  };
+  return (
+    <main className="start">
+      <header className="start__head">
+        <h1>{APP.name}</h1>
+        <p>Kurze Geschichten zum Anschauen, Lesen und Spielen.</p>
+      </header>
+      <div className="ages">
+        {AGES.map((a) => (
+          <button key={a.age} className={`age age--${a.age}`} onClick={() => go(a.age)}>
+            <Pic name={a.img} className="age__img" />
+            <span className="age__label">{a.label}</span>
+            <span className="age__sub">{a.sub}</span>
+          </button>
+        ))}
+      </div>
+      <p className="privacy">
+        Für Eltern: kein Konto, keine Werbung. Gesprochenes wird im Browser zu Text, nichts wird auf einem Server gespeichert.{" "}
+        <button className="linkbtn" onClick={() => setInfo(!info)}>
+          {info ? "Weniger" : "Mehr dazu"}
+        </button>
+      </p>
+      {info && (
+        <div className="info">
+          <p>
+            <b>Was passiert mit der Sprache?</b> Das Mikrofon hört nur zu, wenn das Kind dran ist. Die Spracherkennung des Browsers
+            macht daraus Text (bei Chrome über den Sprachdienst von Google). Tonaufnahmen werden nicht gespeichert.
+          </p>
+          <p>
+            <b>Was wird gespeichert?</b> Nur ein Text-Protokoll auf diesem Gerät, für unseren Test. Sie können es im Eltern-Bereich
+            (Symbol oben rechts, 3 Sekunden gedrückt halten) ansehen und mit einem Tipp löschen.
+          </p>
+          <p>
+            <b>Antworten:</b> Der Begleiter sagt nur vorher geschriebene, geprüfte Sätze. Es gibt keine KI-Antworten in dieser
+            Testversion.
+          </p>
+        </div>
+      )}
+      <Gate />
+    </main>
+  );
+}
+
+function Pic({ name, className }: { name: string; className?: string }) {
+  const [missing, setMissing] = useState(false);
+  useEffect(() => setMissing(false), [name]);
+  if (missing)
+    return (
+      <div className={`${className ?? ""} pic--missing`} role="img" aria-label="Bild kommt bald">
+        <svg viewBox="0 0 100 100" width="34%">
+          <circle cx="50" cy="50" r="30" fill="#ffe7a8" opacity=".85" />
+          <circle cx="62" cy="42" r="26" fill="#2a3166" />
+        </svg>
+        <span>Bild kommt bald</span>
+      </div>
+    );
+  return <img className={className} src={`bilder/${name}.jpg`} alt="" draggable={false} onError={() => setMissing(true)} />;
+}
+
+// ------------------------------------------------------------------ feed (Reels)
+
+function Feed() {
+  const s = ui.use((x) => x);
+  const story = STORIES[s.story];
+  const pic = story.bilder[s.picture];
+  const touch = useRef<number | null>(null);
+  const wheel = useRef(0);
+
+  const go = (d: number) => {
+    const n = s.story + d;
+    if (n >= 0 && n < STORIES.length) startStory(n);
+  };
+  const onEnd = (y: number) => {
+    if (touch.current === null) return;
+    const dy = touch.current - y;
+    touch.current = null;
+    if (Math.abs(dy) > 70) go(dy > 0 ? 1 : -1);
+  };
+
+  return (
+    <main
+      className={`feed feed--${s.age}`}
+      onTouchStart={(e) => (touch.current = e.touches[0].clientY)}
+      onTouchEnd={(e) => onEnd(e.changedTouches[0].clientY)}
+      onWheel={(e) => {
+        const now = Date.now();
+        if (Math.abs(e.deltaY) > 40 && now - wheel.current > 900) {
+          wheel.current = now;
+          go(e.deltaY > 0 ? 1 : -1);
+        }
+      }}
+    >
+      <div className="topbar">
+        <button
+          className="iconbtn"
+          aria-label="Zurück zur Altersauswahl"
+          onClick={() => {
+            stopAll();
+            ui.set({ screen: "start" });
+          }}
+        >
+          ←
+        </button>
+        <div className="topbar__title">
+          <b>{story.title}</b>
+          <span>
+            Geschichte {s.story + 1} von {STORIES.length}
+          </span>
+        </div>
+        <Gate />
+      </div>
+
+      <div key={`${s.story}-${s.picture}`} className="stage">
+        <img className="stage__bg" src={`bilder/${pic.img}.jpg`} alt="" aria-hidden onError={(e) => (e.currentTarget.style.display = "none")} />
+        <Pic name={pic.img} className="stage__img" />
+        {s.age === "theater" && <Script />}
+      </div>
+
+      {s.age === "lesen" && <ReadText />}
+
+      <div className="dots" aria-label={`Bild ${s.picture + 1} von 4`}>
+        {story.bilder.map((_, i) => (
+          <i key={i} className={i === s.picture ? "on" : i < s.picture ? "seen" : ""} />
+        ))}
+      </div>
+
+      <div className="dock">
+        <button className="companion" onClick={talkNow} aria-label="Tippe mich an, dann höre ich zu">
+          <Face />
+        </button>
+        <div className="bubble">
+          {s.listening ? (
+            <>
+              <span className="bubble__hint">Ich höre zu …</span>
+              <span>{s.transcript}</span>
+            </>
+          ) : (
+            <span className="bubble__hint">{s.typed ? "" : "Tipp mich an, wenn du was sagen willst!"}</span>
+          )}
+          {s.typed && s.listening && <Typed />}
+        </div>
+        <div className="nav">
+          <button className="navbtn" disabled={s.story === 0} onClick={() => go(-1)} aria-label="Vorherige Geschichte">
+            ↑
+          </button>
+          <button className="navbtn navbtn--next" disabled={s.story === STORIES.length - 1} onClick={() => go(1)} aria-label="Nächste Geschichte">
+            ↓
+          </button>
+        </div>
+      </div>
+
+      {s.celebrate && <Confetti />}
+      {s.done && (
+        <div className="doneover">
+          <h2>Alle Geschichten geschafft!</h2>
+          <button className="bigbtn" onClick={() => startStory(0)}>
+            Nochmal von vorn
+          </button>
+          <button
+            className="bigbtn bigbtn--soft"
+            onClick={() => {
+              stopAll();
+              ui.set({ screen: "start", done: false });
+            }}
+          >
+            Anderes Alter
+          </button>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function ReadText() {
+  const s = ui.use((x) => x);
+  const b = STORIES[s.story].bilder[s.picture];
+  return (
+    <div className="readtext">
+      <p className={s.sayingText === b.lesen ? "is-read" : ""}>{b.lesen}</p>
+      {b.kindLiest && <Line line={b.kindLiest} who="Du liest" active={s.readLine === b.kindLiest} />}
+    </div>
+  );
+}
+
+function Line({ line, who, active }: { line: string; who: string; active: boolean }) {
+  const matched = ui.use((x) => x.readMatched);
+  let j = -1;
+  return (
+    <div className={`kidline${active ? " kidline--on" : ""}`}>
+      <span className="kidline__who">{who}</span>
+      <span className="kidline__text">
+        {line.split(/\s+/).map((w, i) => {
+          if (/\p{L}/u.test(w)) j++;
+          const lit = active && !!matched?.[j];
+          return (
+            <span key={i} className={lit ? "lit" : ""}>
+              {w}{" "}
+            </span>
+          );
+        })}
+      </span>
+    </div>
+  );
+}
+
+function Script() {
+  const s = ui.use((x) => x);
+  const story = STORIES[s.story];
+  const lines = story.bilder[s.picture].skript;
+  return (
+    <div className="script">
+      {lines.map((l, i) =>
+        l.kind ? (
+          <Line key={i} line={l.text} who={`Du (${NAMES[l.speaker]})`} active={s.readLine === l.text} />
+        ) : (
+          <p key={i} className={`script__line${s.sayingText === l.text ? " script__line--on" : ""}`}>
+            <b>{NAMES[l.speaker]}:</b> {l.text}
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+function Typed() {
+  const [t, setT] = useState("");
+  return (
+    <form
+      className="typed"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submitTyped(t);
+        setT("");
+      }}
+    >
+      <input value={t} onChange={(e) => setT(e.target.value)} placeholder="Hier tippen …" autoFocus />
+      <button>OK</button>
+    </form>
+  );
+}
+
+function Face() {
+  const face = ui.use((s) => s.face);
+  const level = ui.use((s) => s.level);
+  const listening = ui.use((s) => s.listening);
+  const mouth = face === "talking" ? 3 + level * 22 : 0;
+  return (
+    <div className={`device device--${face}${listening ? " device--listening" : ""}`}>
+      <svg viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="dbg" cx="50%" cy="40%">
+            <stop offset="0" stopColor="#262e5c" />
+            <stop offset="1" stopColor="#0d1128" />
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="100" fill="url(#dbg)" />
+        <g fill="#ffe7a8" stroke="#ffe7a8">
+          {face === "happy" ? (
+            <>
+              <path d="M52 92 q 16 -18 32 0" strokeWidth="7" fill="none" strokeLinecap="round" />
+              <path d="M116 92 q 16 -18 32 0" strokeWidth="7" fill="none" strokeLinecap="round" />
+            </>
+          ) : (
+            <g className="device__eyes">
+              <ellipse cx="68" cy="88" rx="12" ry="16" stroke="none" />
+              <ellipse cx="132" cy="88" rx="12" ry="16" stroke="none" />
+            </g>
+          )}
+          {face === "talking" ? (
+            <ellipse cx="100" cy="140" rx={16 + level * 4} ry={mouth / 2 + 2} stroke="none" />
+          ) : face === "listening" ? (
+            <ellipse cx="100" cy="140" rx="7" ry="5" stroke="none" />
+          ) : (
+            <path d="M80 134 q 20 18 40 0" strokeWidth="6" fill="none" strokeLinecap="round" />
+          )}
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+function Confetti() {
+  return (
+    <div className="confetti" aria-hidden>
+      {Array.from({ length: 24 }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.12}s`, background: ["#ffd36e", "#ff9db5", "#9be7c4", "#a8c7ff"][i % 4] }} />
+      ))}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ parents
+
+function Pause() {
+  return (
+    <div className="pause" role="alertdialog" aria-label="Bitte kurz zum Kind schauen">
+      <div className="pause__card">
+        <h2>Bitte kurz zum Kind schauen</h2>
+        <p>Ihr Kind hat etwas erzählt, das wichtig sein könnte. Die Geschichte ist pausiert.</p>
+        <p className="pause__help">
+          <b>Nummer gegen Kummer: 116 111</b>
+          <br />
+          Kinder- und Jugendtelefon, kostenlos
+        </p>
+        <button className="bigbtn" onClick={parentContinue}>
+          Weiter
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Parent gate: hold 3 seconds. */
+function Gate() {
+  const [p, setP] = useState(0);
+  const t = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => {
+    if (t.current) clearInterval(t.current);
+    t.current = null;
+    setP(0);
+  };
+  const begin = () => {
+    stop();
+    const s = Date.now();
+    t.current = setInterval(() => {
+      const v = (Date.now() - s) / 3000;
+      setP(v);
+      if (v >= 1) {
+        stop();
+        stopAll();
+        ui.set({ screen: "eltern" });
+      }
+    }, 50);
+  };
+  return (
+    <button
+      className="gate"
+      aria-label="Eltern-Bereich: 3 Sekunden gedrückt halten"
+      onPointerDown={begin}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{ background: `conic-gradient(#ffd36e ${p * 360}deg, rgba(255,255,255,.18) 0)` }}
+    >
+      <span>⚙</span>
+    </button>
+  );
+}
+
+function Eltern() {
+  const [log, setLog] = useState(readLog());
+  const [copied, setCopied] = useState(false);
+  const text = log.map((e) => `${new Date(e.t).toLocaleString("de-DE")}  ${e.who}: ${e.text}`).join("\n");
+  const flags = log.filter((e) => e.who.startsWith("⚠")).length;
+  const kid = log.filter((e) => e.who.startsWith("Kind")).length;
+  const download = (name: string, data: string, type: string) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([data], { type }));
+    a.download = name;
+    a.click();
+  };
+  const csv = "Zeit;Wer;Text\n" + log.map((e) => [new Date(e.t).toISOString(), e.who, e.text].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n");
+  return (
+    <main className="eltern">
+      <h1>Eltern- und Test-Bereich</h1>
+      <p>
+        {log.length} Einträge · {kid} Äußerungen des Kindes · {flags} Sicherheits-Hinweise
+      </p>
+      <div className="eltern__btns">
+        <button className="bigbtn bigbtn--soft" onClick={() => void navigator.clipboard?.writeText(text).then(() => setCopied(true))}>
+          {copied ? "Kopiert" : "Als Text kopieren"}
+        </button>
+        <button className="bigbtn bigbtn--soft" onClick={() => download("protokoll.csv", csv, "text/csv")}>
+          CSV
+        </button>
+        <button className="bigbtn bigbtn--soft" onClick={() => download("protokoll.json", JSON.stringify(log, null, 2), "application/json")}>
+          JSON
+        </button>
+        <button
+          className="bigbtn bigbtn--warn"
+          onClick={() => {
+            clearLog();
+            setLog([]);
+          }}
+        >
+          Alles löschen
+        </button>
+      </div>
+      <pre className="eltern__log">{text || "Noch keine Einträge."}</pre>
+      <button className="bigbtn" onClick={() => ui.set({ screen: "start" })}>
+        Zurück
+      </button>
+    </main>
+  );
+}

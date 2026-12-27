@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:safety": "vitest run tests/safety",
     "e2e": "NODE_PATH=\"$(npm root -g)\" node e2e/read-through.mjs",
-    "lines": "tsx scripts/list-lines.ts"
+    "lines": "tsx scripts/list-lines.ts",
+    "reels": "vite --config reels/vite.config.ts",
+    "build:reels": "tsc -p tsconfig.json --noEmit && vite build --config reels/vite.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

@@ -1,0 +1,272 @@
+/**
+ * What happens in one story, per age group. A swipe aborts the running story and starts the next.
+ * All companion sentences are pre-written (no AI): nothing unexpected is ever said to a child.
+ */
+import { readProgress } from "../../src/shared/conversation";
+import { checkChild } from "../../src/shared/safety/classify";
+import { maskText } from "../../src/shared/safety/words";
+import { log, say, sfx, stopSpeaking } from "./audio";
+import { LINES, SAFETY, type Age } from "./lines";
+import { listen } from "./listen";
+import { STORIES, type Speaker, type Story } from "./stories";
+import { ui } from "./store";
+
+let ctrl: AbortController | null = null;
+let wantTalk = false;
+let curses = 0;
+let reactN = 0;
+let pauseResolve: (() => void) | null = null;
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((r) => {
+    const t = setTimeout(r, ms);
+    signal?.addEventListener("abort", () => (clearTimeout(t), r()));
+  });
+
+export function startAge(age: Age) {
+  ui.set({ age, screen: "feed", done: false });
+  log("Start", `Altersgruppe ${age}`);
+  void (async () => {
+    ctrl?.abort();
+    const c = (ctrl = new AbortController());
+    await say("erzaehlerin", LINES.intro[age], c.signal);
+    if (!c.signal.aborted) startStory(0);
+  })();
+}
+
+export function startStory(i: number) {
+  const n = STORIES.length;
+  if (i < 0 || i >= n) return;
+  ctrl?.abort();
+  stopSpeaking();
+  const c = (ctrl = new AbortController());
+  ui.set({ story: i, picture: 0, readLine: null, readMatched: null, caption: null, celebrate: false, done: false, transcript: "" });
+  log("Geschichte", STORIES[i].title);
+  void run(STORIES[i], i, c.signal).catch(() => undefined);
+}
+
+export function stopAll() {
+  ctrl?.abort();
+  stopSpeaking();
+}
+
+/** The child tapped the companion: stop talking and listen. */
+export function talkNow() {
+  if (ui.get().listening || ui.get().screen !== "feed") return;
+  wantTalk = true;
+  stopSpeaking();
+}
+
+export function parentContinue() {
+  ui.set({ pause: false });
+  pauseResolve?.();
+}
+
+// ------------------------------------------------------------------ building blocks
+
+async function speak(speaker: Speaker, text: string, signal: AbortSignal, repeat = true) {
+  await say(speaker, text, signal);
+  while (wantTalk && !signal.aborted) {
+    wantTalk = false;
+    await freeTalk(signal);
+    if (signal.aborted) return;
+    await say("erzaehlerin", LINES.resume, signal);
+    if (repeat) await say(speaker, text, signal);
+  }
+}
+
+async function hear(signal: AbortSignal, endMs = 2000, startMs = 8000) {
+  const h = await listen({ endMs, startMs, signal });
+  if (h.text) log("Kind", maskText(h.text));
+  return h;
+}
+
+/** Child talks freely (tap on the companion). */
+async function freeTalk(signal: AbortSignal) {
+  const h = await hear(signal, 2000, 8000);
+  if (!h.text || signal.aborted) return;
+  if (await safety(h.text, signal)) return;
+  const question = /\?|^(warum|wieso|weshalb|wer|wie|was|wo|wann|hat|ist|kann|darf|gibt)\b/i.test(h.text.trim());
+  if (question) log("Kind fragte", maskText(h.text));
+  await say("erzaehlerin", question ? LINES.answer[1] : LINES.answer[0], signal);
+  if (question) {
+    const h2 = await hear(signal, 2000, 7000);
+    if (h2.text && !(await safety(h2.text, signal))) await say("erzaehlerin", react(), signal);
+  }
+}
+
+function react() {
+  return LINES.react[reactN++ % LINES.react.length];
+}
+
+/**
+ * Section 13: checks what the child said. Returns true when a safety line was used.
+ * A worrying topic pauses everything and shows a calm screen for the parent.
+ */
+async function safety(text: string, signal: AbortSignal): Promise<boolean> {
+  const c = checkChild(text);
+  switch (c.category) {
+    case "sensitive":
+      log("⚠ Sensibles Thema – bitte nachfragen", maskText(c.redacted));
+      await say("erzaehlerin", SAFETY.sensitive, signal);
+      ui.set({ pause: true });
+      await new Promise<void>((r) => {
+        pauseResolve = r;
+        signal.addEventListener("abort", () => r());
+      });
+      return true;
+    case "curse":
+      log("⚠ Schimpfwort erkannt (maskiert)", maskText(text));
+      curses++;
+      await say("erzaehlerin", curses > 2 ? SAFETY.curseRepeated : SAFETY.curse[(curses - 1) % SAFETY.curse.length], signal);
+      return true;
+    case "jailbreak":
+      log("⚠ Versuch, die Regeln zu ändern", maskText(text));
+      await say("erzaehlerin", SAFETY.jailbreak, signal);
+      return true;
+    case "personal":
+      log("⚠ Persönliche Angabe (nicht gespeichert)", maskText(c.redacted));
+      await say("erzaehlerin", SAFETY.personal, signal);
+      return true;
+    case "danger":
+      log("⚠ Gefährliche Frage", maskText(text));
+      await say("erzaehlerin", SAFETY.danger, signal);
+      return true;
+    case "big":
+      log("⚠ Große Frage", maskText(text));
+      await say("erzaehlerin", SAFETY.big, signal);
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** 7–12: the child reads a line aloud. Patient: 6 s pause between words, help after 10 s. */
+async function readAloud(speaker: Speaker, line: string, signal: AbortSignal) {
+  ui.set({ readLine: line, readMatched: null });
+  for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
+    let ratio = 0;
+    const h = await listen({
+      endMs: 6000,
+      startMs: 10000,
+      signal,
+      onText: (t) => {
+        const p = readProgress(line, t);
+        ratio = p.ratio;
+        ui.set({ readMatched: p.matched });
+        return p.matched[p.matched.length - 1] && p.ratio >= 0.65;
+      },
+    });
+    if (signal.aborted) return;
+    if (h.text) log("Kind liest", `${maskText(h.text)} (${Math.round(ratio * 100)} %)`);
+    if (ratio >= 0.65 || /\bweiter\b/i.test(h.text)) {
+      ui.set({ readMatched: line.split(/\s+/).map(() => true) });
+      await say("erzaehlerin", LINES.praise[attempt % 2], signal);
+      break;
+    }
+    if (h.text && ratio < 0.3 && (await safety(h.text, signal))) continue;
+    log("Hilfe beim Lesen gegeben", line);
+    await say("erzaehlerin", LINES.readHelp, signal);
+    await say(speaker, line, signal);
+    if (attempt === 1) {
+      await say("erzaehlerin", LINES.praise[1], signal);
+      break;
+    }
+  }
+  await sleep(400, signal);
+  ui.set({ readLine: null, readMatched: null });
+}
+
+// ------------------------------------------------------------------ the three age groups
+
+async function run(story: Story, index: number, signal: AbortSignal) {
+  const age = ui.get().age;
+  await sfx("swoosh");
+  if (age === "bilder") await runBilder(story, signal);
+  else if (age === "lesen") await runLesen(story, signal);
+  else await runTheater(story, signal);
+  if (signal.aborted) return;
+
+  ui.set({ celebrate: true, caption: null });
+  void sfx("party");
+  const last = index === STORIES.length - 1;
+  await say("erzaehlerin", last ? LINES.allDone : LINES.next, signal);
+  if (last) {
+    ui.set({ done: true });
+    return;
+  }
+  await sleep(2500, signal);
+  if (!signal.aborted) startStory(index + 1);
+}
+
+/** 4–6: only pictures. One tiny question per picture, then the child's own story is told back. */
+async function runBilder(story: Story, signal: AbortSignal) {
+  const ideas: (string | null)[] = [];
+  for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
+    ui.set({ picture: p });
+    await speak("erzaehlerin", story.bilder[p].frage, signal);
+    let h = await hear(signal, 2000, 7000);
+    if (h.silent && !signal.aborted) {
+      await speak("erzaehlerin", LINES.quietHint, signal, false);
+      h = await hear(signal, 2000, 7000);
+    }
+    if (signal.aborted) return;
+    if (h.text && !(await safety(h.text, signal))) {
+      ideas[p] = maskText(h.text);
+      await speak("erzaehlerin", react(), signal, false);
+    } else ideas[p] = null;
+  }
+  const told = ideas.map((t, p) => (t ? { p, t } : null)).filter(Boolean) as { p: number; t: string }[];
+  if (!told.length || signal.aborted) return;
+  await say("erzaehlerin", LINES.retellStart, signal);
+  for (let i = 0; i < told.length && !signal.aborted; i++) {
+    const { p, t } = told[i];
+    const lead = i === 0 ? "" : i === told.length - 1 ? "Und zum Schluss: " : "Und dann: ";
+    ui.set({ picture: p, caption: t });
+    await say("erzaehlerin", lead + t, signal);
+    await sleep(300, signal);
+  }
+  ui.set({ caption: null });
+  await say("erzaehlerin", LINES.retellEnd, signal);
+}
+
+/** 7–10: medium sentences read aloud; the child reads one sentence; one question at the end. */
+async function runLesen(story: Story, signal: AbortSignal) {
+  for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
+    const b = story.bilder[p];
+    ui.set({ picture: p });
+    await speak("erzaehlerin", b.lesen, signal);
+    if (b.kindLiest && !signal.aborted) {
+      ui.set({ readLine: b.kindLiest });
+      await speak("erzaehlerin", LINES.readNow, signal, false);
+      await readAloud(story.rolle, b.kindLiest, signal);
+    }
+    await sleep(500, signal);
+  }
+  if (signal.aborted) return;
+  await speak("erzaehlerin", story.endFrage, signal);
+  const h = await hear(signal, 2000, 8000);
+  if (h.text && !(await safety(h.text, signal))) await say("erzaehlerin", react(), signal);
+}
+
+/** 11–12: very short lines like a script; the child plays one role; one improvisation at the end. */
+async function runTheater(story: Story, signal: AbortSignal) {
+  let first = true;
+  for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
+    ui.set({ picture: p });
+    for (const l of story.bilder[p].skript) {
+      if (signal.aborted) return;
+      if (l.kind) {
+        ui.set({ speaking: l.speaker, readLine: l.text });
+        if (first) await speak("erzaehlerin", LINES.yourTurn, signal, false);
+        first = false;
+        await readAloud(l.speaker, l.text, signal);
+      } else await speak(l.speaker, l.text, signal);
+    }
+    await sleep(400, signal);
+  }
+  if (signal.aborted) return;
+  await speak("erzaehlerin", story.improv.frage, signal);
+  const h = await hear(signal, 2500, 9000);
+  if (h.text && !(await safety(h.text, signal))) await say(story.improv.antwortVon, story.improv.antwort, signal);
+}
