@@ -99,25 +99,27 @@ function Feed() {
   const s = ui.use((x) => x);
   const story = storiesFor(s.age)[s.story];
   const pic = story.bilder[s.picture];
-  const touch = useRef<number | null>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const wheel = useRef(0);
 
   const go = (d: number) => {
     const n = s.story + d;
     if (n >= 0 && n < storiesFor(s.age).length) startStory(n);
   };
-  const onEnd = (y: number) => {
+  const onEnd = (x: number, y: number) => {
     if (touch.current === null) return;
-    const dy = touch.current - y;
+    const dy = touch.current.y - y;
+    const dx = Math.abs(touch.current.x - x);
     touch.current = null;
-    if (Math.abs(dy) > 70) go(dy > 0 ? 1 : -1);
+    // A tap or a small scroll in the text must never skip a story.
+    if (Math.abs(dy) > 140 && dx < Math.abs(dy) / 2) go(dy > 0 ? 1 : -1);
   };
 
   return (
     <main
       className={`feed feed--${s.age}`}
-      onTouchStart={(e) => (touch.current = e.touches[0].clientY)}
-      onTouchEnd={(e) => onEnd(e.changedTouches[0].clientY)}
+      onTouchStart={(e) => (touch.current = (e.target as HTMLElement).closest(".readtext, .script, .bubble, .endcard") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+      onTouchEnd={(e) => onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY)}
       onWheel={(e) => {
         const now = Date.now();
         if (Math.abs(e.deltaY) > 40 && now - wheel.current > 900) {
@@ -187,6 +189,17 @@ function Feed() {
       </div>
 
       {s.celebrate && <Confetti />}
+      {s.storyEnd && !s.done && (
+        <div className="endcard">
+          <h2>Ende!</h2>
+          <button className="bigbtn" onClick={() => go(1)}>
+            Nächste Geschichte ↓
+          </button>
+          <button className="bigbtn bigbtn--soft" onClick={() => startStory(s.story)}>
+            Nochmal
+          </button>
+        </div>
+      )}
       {s.done && (
         <div className="doneover">
           <h2>Alle Geschichten geschafft!</h2>
@@ -211,30 +224,64 @@ function Feed() {
 function ReadText() {
   const s = ui.use((x) => x);
   const b = storiesFor(s.age)[s.story].bilder[s.picture];
+  const erz = b.zusammen?.erz ?? b.lesen;
+  const kind = b.zusammen?.kind ?? b.kindLiest;
   return (
     <div className="readtext">
-      <p className={s.sayingText === b.lesen ? "is-read" : ""}>{b.lesen}</p>
-      {b.kindLiest && <Line line={b.kindLiest} who="Du liest" active={s.readLine === b.kindLiest} />}
+      <p className="readtext__erz">
+        <span className="kidline__who">Ich lese</span>
+        <span>
+          <Words text={erz} />
+        </span>
+      </p>
+      {kind && <Line line={kind} who="Du liest" active={s.readLine === kind} />}
     </div>
+  );
+}
+
+/** Words light up one by one while the voice reads them (like karaoke). */
+function Words({ text }: { text: string }) {
+  const saying = ui.use((x) => x.sayingText === text);
+  const progress = ui.use((x) => (x.sayingText === text ? x.sayProgress : 0));
+  const words = text.split(/\s+/);
+  const total = text.length;
+  let chars = 0;
+  return (
+    <>
+      {words.map((w, i) => {
+        chars += w.length + 1;
+        const lit = saying && chars - w.length / 2 <= progress * total;
+        return (
+          <span key={i} className={lit ? "lit" : saying ? "dim" : ""}>
+            {w}{" "}
+          </span>
+        );
+      })}
+    </>
   );
 }
 
 function Line({ line, who, active }: { line: string; who: string; active: boolean }) {
   const matched = ui.use((x) => x.readMatched);
+  const helping = ui.use((x) => x.sayingText === line);
   let j = -1;
   return (
     <div className={`kidline${active ? " kidline--on" : ""}`}>
-      <span className="kidline__who">{who}</span>
+      <span className="kidline__who">{helping ? "Wir lesen zusammen" : who}</span>
       <span className="kidline__text">
-        {line.split(/\s+/).map((w, i) => {
-          if (/\p{L}/u.test(w)) j++;
-          const lit = active && !!matched?.[j];
-          return (
-            <span key={i} className={lit ? "lit" : ""}>
-              {w}{" "}
-            </span>
-          );
-        })}
+        {helping ? (
+          <Words text={line} />
+        ) : (
+          line.split(/\s+/).map((w, i) => {
+            if (/\p{L}/u.test(w)) j++;
+            const lit = active && !!matched?.[j];
+            return (
+              <span key={i} className={lit ? "lit" : ""}>
+                {w}{" "}
+              </span>
+            );
+          })
+        )}
       </span>
     </div>
   );
@@ -273,7 +320,7 @@ function Script() {
           <Line key={i} line={l.text} who={`Du (${NAMES[l.speaker]})`} active={s.readLine === l.text} />
         ) : (
           <p key={i} className={`script__line${s.sayingText === l.text ? " script__line--on" : ""}`}>
-            <b>{NAMES[l.speaker]}:</b> {l.text}
+            <b>{NAMES[l.speaker]}:</b> <Words text={l.text} />
           </p>
         ),
       )}

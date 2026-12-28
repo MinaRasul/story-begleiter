@@ -46,13 +46,15 @@ export function unlock() {
 
 let raf = 0;
 function meter() {
-  if (!analyser) return;
-  const buf = new Uint8Array(analyser.frequencyBinCount);
+  const buf = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
   const tick = () => {
-    analyser!.getByteFrequencyData(buf);
     let s = 0;
-    for (let i = 0; i < buf.length; i++) s += buf[i];
-    ui.set({ level: Math.min(1, s / buf.length / 90) });
+    if (analyser && buf) {
+      analyser.getByteFrequencyData(buf);
+      for (let i = 0; i < buf.length; i++) s += buf[i];
+    }
+    const d = el && isFinite(el.duration) && el.duration > 0 ? el.currentTime / el.duration : 0;
+    ui.set({ level: buf ? Math.min(1, s / buf.length / 90) : 0.5, sayProgress: Math.min(1, d * 1.06) });
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
@@ -198,7 +200,7 @@ export function prefetchSounds(names: string[]) {
 /** Speaks one line. Resolves when finished or stopped. */
 export function say(speaker: Speaker, text: string, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.resolve();
-  ui.set({ face: "talking", speaking: speaker, sayingText: text });
+  ui.set({ face: "talking", speaking: speaker, sayingText: text, sayProgress: 0 });
   backgroundMode("voice");
   log("Begleiter", `${speaker === "erzaehlerin" ? "" : `[${speaker}] `}${text}`);
   const done = (resolve: () => void) => () => {
@@ -269,6 +271,7 @@ function browserVoice(speaker: Speaker, text: string, signal?: AbortSignal): Pro
       current = null;
       resolve();
     };
+    u.onboundary = (e) => ui.set({ sayProgress: Math.min(1, (e.charIndex + (e.charLength || 4)) / text.length) });
     u.onend = fin;
     u.onerror = fin;
     // some browsers never fire onend

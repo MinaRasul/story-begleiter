@@ -43,7 +43,7 @@ export function startStory(i: number) {
   ctrl?.abort();
   stopSpeaking();
   const c = (ctrl = new AbortController());
-  ui.set({ story: i, picture: 0, readLine: null, readMatched: null, caption: null, celebrate: false, done: false, transcript: "" });
+  ui.set({ story: i, picture: 0, readLine: null, readMatched: null, caption: null, celebrate: false, done: false, storyEnd: false, transcript: "" });
   log("Geschichte", list()[i].title);
   for (const st of [list()[i], list()[i + 1]])
     if (st) {
@@ -149,10 +149,14 @@ async function safety(text: string, signal: AbortSignal): Promise<boolean> {
   }
 }
 
-/** 7–12: the child reads a line aloud. Patient: 6 s pause between words, help after 10 s. */
+/**
+ * 7–12: the child reads a line aloud. Patient: 6 s pause between words, 10 s to start.
+ * Stuck: the companion reads the line together with the child (the words light up), praises and goes on.
+ * The child is never asked to read the same line again after it was read to them.
+ */
 async function readAloud(speaker: Speaker, line: string, signal: AbortSignal, praise = true) {
   ui.set({ readLine: line, readMatched: null });
-  for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
     let ratio = 0;
     const h = await listen({
       endMs: 6000,
@@ -178,13 +182,14 @@ async function readAloud(speaker: Speaker, line: string, signal: AbortSignal, pr
     if (isRecorded(speaker, line)) {
       await say("erzaehlerin", LINES.readHelp, signal);
       await say(speaker, line, signal);
-    } else await say("erzaehlerin", LINES.readSelf, signal);
-    if (attempt === 1) {
+      ui.set({ readMatched: line.split(/\s+/).map(() => true) });
       await say("erzaehlerin", LINES.praise[1], signal);
       break;
     }
+    // No recording of this line (theatre): one friendly hint, one more try, then the play goes on.
+    if (attempt === 0) await say("erzaehlerin", LINES.readSelf, signal);
   }
-  await sleep(400, signal);
+  await sleep(600, signal);
   ui.set({ readLine: null, readMatched: null });
 }
 
@@ -201,14 +206,16 @@ async function run(story: Story, index: number, signal: AbortSignal) {
   ui.set({ celebrate: true, caption: null });
   void sfx("party");
   const last = index === list().length - 1;
-  await say("erzaehlerin", last ? LINES.allDone : LINES.next, signal);
   if (last) {
+    await say("erzaehlerin", LINES.allDone, signal);
     void background(null);
     ui.set({ done: true });
     return;
   }
-  await sleep(2500, signal);
-  if (!signal.aborted) startStory(index + 1);
+  // No automatic jump: the child chooses "Nächste Geschichte" or "Nochmal" (or swipes).
+  ui.set({ storyEnd: true });
+  await sleep(1800, signal);
+  if (!signal.aborted) ui.set({ celebrate: false });
 }
 
 /** Shows a picture: its background sound fades in, then its opening effect plays. */

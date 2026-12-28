@@ -117,3 +117,17 @@ button { font-family: inherit; cursor: pointer; }
 .eltern__log { flex: 1; background: #fff; border-radius: 14px; padding: 12px; font-size: 13px; white-space: pre-wrap; overflow: auto; max-height: 60vh; margin: 0; }
 
 .micbtn { display: block; margin: 8px auto; padding: 14px 22px; font: inherit; font-size: 18px; border: 0; border-radius: 999px; background: var(--moon); color: #1d1a3a; }
+
+/* 7–10: the sentence the companion reads lights up word by word; the child's sentence waits in its box. */
+.readtext__erz { display: flex; flex-direction: column; gap: 2px; }
+.readtext__erz .kidline__who { color: #6b5a9a; }
+.readtext .lit { color: #3a2a86; background: #e5dcff; border-radius: 6px; transition: background .15s; }
+.readtext .dim { color: #8a8299; }
+.kidline__text .lit { color: var(--ink); background: #9be7c4; }
+.kidline:not(.kidline--on) { opacity: .75; }
+.endcard { position: absolute; inset: auto 16px 150px 16px; z-index: 30; background: rgba(255, 250, 238, .97); color: var(--ink); border-radius: 26px; padding: 22px 18px; text-align: center; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); display: flex; flex-direction: column; gap: 12px; font-family: var(--ui); }
+.endcard h2 { margin: 0; font-size: 28px; }
+.script .lit { color: #fff3c4; } .script .dim { opacity: .7; }
+.feed--lesen .stage { height: 36%; }
+.readtext { padding-bottom: 130px; display: flex; flex-direction: column; gap: 14px; }
+.readtext .readtext__erz { margin: 0; }
