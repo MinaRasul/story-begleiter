@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { APP } from "../../src/config";
-import { clearLog, isSoundOn, readLog, setSoundOn, unlock } from "./audio";
+import { TEST, clearLog, isSoundOn, readLog, setSoundOn, unlock } from "./audio";
 import { parentContinue, startAge, startStory, stopAll, talkNow } from "./engine";
 import type { Age } from "./lines";
 import { requestMic, retryMic, submitTyped } from "./listen";
@@ -10,13 +10,79 @@ import { ui } from "./store";
 export function App() {
   const screen = ui.use((s) => s.screen);
   const pause = ui.use((s) => s.pause);
+  const [consent, setConsent] = useState(() => {
+    try {
+      return !!localStorage.getItem("sb.reels.consent") || TEST;
+    } catch {
+      return true;
+    }
+  });
   return (
     <>
-      {screen === "start" && <Start />}
+      {screen === "start" && (consent ? <Start /> : <Consent onDone={() => setConsent(true)} />)}
       {screen === "feed" && <Feed />}
       {screen === "eltern" && <Eltern />}
       {pause && <Pause />}
     </>
+  );
+}
+
+// ------------------------------------------------------------------ consent (parents, once per device)
+
+/** Short, plain list of what is shared. One tap "Ja", or go on without the microphone. */
+function Consent({ onDone }: { onDone: () => void }) {
+  const choose = (v: "ja" | "ohne-mikro") => {
+    try {
+      localStorage.setItem("sb.reels.consent", v);
+      localStorage.setItem("sb.reels.consent.datum", new Date().toISOString());
+    } catch {
+      /* private mode: ask again next time */
+    }
+    onDone();
+  };
+  return (
+    <main className="start consent">
+      <header className="start__head">
+        <h1>{APP.name}</h1>
+        <p>Kurz für Eltern, bevor es losgeht:</p>
+      </header>
+      <ul className="consent__list">
+        <li>
+          <span>🎤</span>
+          <p>
+            <b>Mikrofon:</b> Ihr Kind kann mit dem Begleiter sprechen. Das Mikrofon hört nur zu, wenn Ihr Kind dran ist. Es werden
+            keine Tonaufnahmen gespeichert.
+          </p>
+        </li>
+        <li>
+          <span>💬</span>
+          <p>
+            <b>Sprache wird zu Text:</b> Das macht der Browser selbst. In Chrome und auf Android geht das Gesprochene dafür an den
+            Sprachdienst von Google, in Safari an Apple.
+          </p>
+        </li>
+        <li>
+          <span>📱</span>
+          <p>
+            <b>Nur auf diesem Gerät gespeichert:</b> ein Text-Protokoll (was gesagt wurde) und Einstellungen, für unseren Test.
+            Im Eltern-Bereich (⚙ oben rechts, 3 Sekunden halten) können Sie es ansehen und löschen.
+          </p>
+        </li>
+        <li>
+          <span>🚫</span>
+          <p>
+            <b>Nicht dabei:</b> kein Konto, kein Name, keine Werbung, keine Tracker, keine KI. Die Seite liegt bei GitHub; wie bei
+            jeder Website sieht der Server die IP-Adresse.
+          </p>
+        </li>
+      </ul>
+      <button className="bigbtn" onClick={() => choose("ja")}>
+        Ja, einverstanden
+      </button>
+      <button className="bigbtn bigbtn--soft" onClick={() => choose("ohne-mikro")}>
+        Ohne Mikrofon (Tippen)
+      </button>
+    </main>
   );
 }
 
@@ -498,6 +564,16 @@ function Eltern() {
           }}
         >
           Alles löschen
+        </button>
+        <button
+          className="bigbtn bigbtn--soft"
+          onClick={() => {
+            localStorage.removeItem("sb.reels.consent");
+            localStorage.removeItem("sb.reels.consent.datum");
+            location.reload();
+          }}
+        >
+          Einwilligung zurücknehmen
         </button>
       </div>
       <pre className="eltern__log">{text || "Noch keine Einträge."}</pre>

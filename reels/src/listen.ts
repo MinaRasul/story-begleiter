@@ -8,7 +8,15 @@ import { ui } from "./store";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SR: any = typeof window !== "undefined" ? (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition : undefined;
-export const canListen = () => !!SR && !TEST;
+/** Parents said no to the microphone on the consent screen: the child types (or a parent types) instead. */
+const noMic = () => {
+  try {
+    return localStorage.getItem("sb.reels.consent") === "ohne-mikro";
+  } catch {
+    return false;
+  }
+};
+export const canListen = () => !!SR && !TEST && !noMic();
 
 export interface ListenOpts {
   /** Silence after the last word that ends the turn. */
