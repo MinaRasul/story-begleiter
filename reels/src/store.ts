@@ -22,6 +22,8 @@ export interface UI {
   celebrate: boolean;
   pause: boolean;
   typed: boolean;
+  /** The browser can listen, but the microphone was blocked. */
+  micBlocked: boolean;
   done: boolean;
 }
 
@@ -42,6 +44,7 @@ const initial: UI = {
   celebrate: false,
   pause: false,
   typed: false,
+  micBlocked: false,
   done: false,
 };
 

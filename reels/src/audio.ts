@@ -5,7 +5,7 @@
  */
 import { lineKey } from "./key";
 import recorded from "./recorded.json";
-import type { Speaker } from "./stories";
+import type { Effekt, Hintergrund, Speaker } from "./stories";
 import { ui } from "./store";
 
 const have = new Set<string>(recorded as string[]);
@@ -79,13 +79,131 @@ export function prefetch(lines: [Speaker, string][]) {
   }
 }
 
+// ------------------------------------------------------------------ background and effects
+
+const buffers = new Map<string, Promise<AudioBuffer | null>>();
+function buffer(name: string): Promise<AudioBuffer | null> {
+  if (!ctx) return Promise.resolve(null);
+  let b = buffers.get(name);
+  if (!b) {
+    b = fetch(`klang/${name}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((a) => ctx!.decodeAudioData(a))
+      .catch(() => null); // file missing: stay silent
+    buffers.set(name, b);
+  }
+  return b;
+}
+
+let bg: { src: AudioBufferSourceNode; gain: GainNode; name: string } | null = null;
+let bgMaster: GainNode | null = null;
+/** Background level: normal, under a voice, and off while the microphone listens. */
+const LEVEL = { idle: 0.32, voice: 0.12, listen: 0 };
+let mode: keyof typeof LEVEL = "idle";
+let soundOn = (() => {
+  try {
+    return localStorage.getItem("sb.reels.sound") !== "aus";
+  } catch {
+    return true;
+  }
+})();
+
+export function isSoundOn() {
+  return soundOn;
+}
+export function setSoundOn(on: boolean) {
+  soundOn = on;
+  try {
+    localStorage.setItem("sb.reels.sound", on ? "an" : "aus");
+  } catch {
+    /* ignore */
+  }
+  applyLevel(0.3);
+}
+
+function applyLevel(sec = 0.6) {
+  if (!ctx || !bgMaster) return;
+  const v = soundOn ? LEVEL[mode] : 0;
+  bgMaster.gain.cancelScheduledValues(ctx.currentTime);
+  bgMaster.gain.setTargetAtTime(v, ctx.currentTime, sec / 3);
+}
+
+/** Ducks the background under a voice and mutes it while listening. */
+export function backgroundMode(m: keyof typeof LEVEL) {
+  mode = m;
+  applyLevel(m === "listen" ? 0.25 : 0.6);
+}
+
+/** Crossfades to the background of a scene (null = silence). */
+export async function background(name: Hintergrund | null) {
+  if (TEST || !ctx) return;
+  if (bg?.name === name) return;
+  const old = bg;
+  bg = null;
+  if (old) {
+    old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+    setTimeout(() => old.src.stop(), 2000);
+  }
+  if (!name) return;
+  const buf = await buffer(name);
+  if (!buf || !ctx) return;
+  if (!bgMaster) {
+    bgMaster = ctx.createGain();
+    bgMaster.connect(ctx.destination);
+    applyLevel(0);
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(gain).connect(bgMaster);
+  src.start();
+  gain.gain.setTargetAtTime(1, ctx.currentTime, 0.5);
+  bg = { src, gain, name };
+}
+
+/** Plays a short effect ("Plopp!") and resolves when it is over. */
+export async function effect(name: Effekt, signal?: AbortSignal) {
+  if (TEST || !ctx || !soundOn || signal?.aborted) return;
+  const buf = await buffer(name);
+  if (!buf || !ctx || signal?.aborted) return;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const g = ctx.createGain();
+  g.gain.value = 0.9;
+  src.connect(g).connect(ctx.destination);
+  backgroundMode("voice");
+  await new Promise<void>((r) => {
+    src.onended = () => r();
+    signal?.addEventListener("abort", () => {
+      try {
+        src.stop();
+      } catch {
+        /* ignore */
+      }
+      r();
+    });
+    src.start();
+  });
+  backgroundMode("idle");
+}
+
+/** Loads the background and effect files ahead of time. */
+export function prefetchSounds(names: string[]) {
+  if (TEST) return;
+  for (const n of names) void buffer(n);
+}
+
 /** Speaks one line. Resolves when finished or stopped. */
 export function say(speaker: Speaker, text: string, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) return Promise.resolve();
   ui.set({ face: "talking", speaking: speaker, sayingText: text });
+  backgroundMode("voice");
   log("Begleiter", `${speaker === "erzaehlerin" ? "" : `[${speaker}] `}${text}`);
   const done = (resolve: () => void) => () => {
     cancelAnimationFrame(raf);
+    backgroundMode("idle");
     ui.set({ face: "idle", level: 0, speaking: null, sayingText: null });
     current = null;
     resolve();
@@ -119,7 +237,10 @@ export function say(speaker: Speaker, text: string, signal?: AbortSignal): Promi
       signal?.addEventListener("abort", () => current?.());
     });
   }
-  return browserVoice(speaker, text, signal).then(() => ui.set({ face: "idle", level: 0, speaking: null, sayingText: null }));
+  return browserVoice(speaker, text, signal).then(() => {
+    backgroundMode("idle");
+    ui.set({ face: "idle", level: 0, speaking: null, sayingText: null });
+  });
 }
 
 function bestGermanVoice(): SpeechSynthesisVoice | undefined {

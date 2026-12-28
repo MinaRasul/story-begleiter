@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { APP } from "../../src/config";
-import { clearLog, readLog, unlock } from "./audio";
+import { clearLog, isSoundOn, readLog, setSoundOn, unlock } from "./audio";
 import { parentContinue, startAge, startStory, stopAll, talkNow } from "./engine";
 import type { Age } from "./lines";
-import { requestMic, submitTyped } from "./listen";
+import { requestMic, retryMic, submitTyped } from "./listen";
 import { NAMES, STORIES } from "./stories";
 import { ui } from "./store";
 
@@ -143,6 +143,7 @@ function Feed() {
             Geschichte {s.story + 1} von {STORIES.length}
           </span>
         </div>
+        <SoundToggle />
         <Gate />
       </div>
 
@@ -239,6 +240,24 @@ function Line({ line, who, active }: { line: string; who: string; active: boolea
   );
 }
 
+/** Background sounds and effects on/off (remembered on this device). Voices always stay on. */
+function SoundToggle() {
+  const [on, setOn] = useState(isSoundOn());
+  return (
+    <button
+      className="iconbtn"
+      aria-label={on ? "Hintergrundgeräusche aus" : "Hintergrundgeräusche an"}
+      aria-pressed={on}
+      onClick={() => {
+        setSoundOn(!on);
+        setOn(!on);
+      }}
+    >
+      {on ? "🔊" : "🔈"}
+    </button>
+  );
+}
+
 function Script() {
   const s = ui.use((x) => x);
   const story = STORIES[s.story];
@@ -246,7 +265,11 @@ function Script() {
   return (
     <div className="script">
       {lines.map((l, i) =>
-        l.kind ? (
+        l.sfx ? (
+          <p key={i} className={`script__line script__sfx${s.sayingText === l.text ? " script__line--on" : ""}`}>
+            ({l.text})
+          </p>
+        ) : l.kind ? (
           <Line key={i} line={l.text} who={`Du (${NAMES[l.speaker]})`} active={s.readLine === l.text} />
         ) : (
           <p key={i} className={`script__line${s.sayingText === l.text ? " script__line--on" : ""}`}>
@@ -260,7 +283,14 @@ function Script() {
 
 function Typed() {
   const [t, setT] = useState("");
+  const blocked = ui.use((s) => s.micBlocked);
   return (
+    <>
+    {blocked && (
+      <button className="micbtn" onClick={retryMic}>
+        🎤 Mikrofon erlauben
+      </button>
+    )}
     <form
       className="typed"
       onSubmit={(e) => {
@@ -272,6 +302,7 @@ function Typed() {
       <input value={t} onChange={(e) => setT(e.target.value)} placeholder="Hier tippen …" autoFocus />
       <button>OK</button>
     </form>
+    </>
   );
 }
 

@@ -5,10 +5,10 @@
 import { readProgress } from "../../src/shared/conversation";
 import { checkChild } from "../../src/shared/safety/classify";
 import { maskText } from "../../src/shared/safety/words";
-import { log, prefetch, say, sfx, stopSpeaking } from "./audio";
+import { background, effect, log, prefetch, prefetchSounds, say, sfx, stopSpeaking } from "./audio";
 import { LINES, SAFETY, type Age } from "./lines";
 import { listen } from "./listen";
-import { STORIES, storyLines, type Speaker, type Story } from "./stories";
+import { STORIES, storyLines, type Picture, type Speaker, type Story } from "./stories";
 import { ui } from "./store";
 
 let ctrl: AbortController | null = null;
@@ -42,7 +42,11 @@ export function startStory(i: number) {
   const c = (ctrl = new AbortController());
   ui.set({ story: i, picture: 0, readLine: null, readMatched: null, caption: null, celebrate: false, done: false, transcript: "" });
   log("Geschichte", STORIES[i].title);
-  for (const st of [STORIES[i], STORIES[i + 1]]) if (st) prefetch(storyLines(st));
+  for (const st of [STORIES[i], STORIES[i + 1]])
+    if (st) {
+      prefetch(storyLines(st));
+      prefetchSounds(st.bilder.flatMap((b) => [b.hintergrund, b.geraeusch, b.geraeuschNach, ...b.skript.map((l) => l.sfx)]).filter((x) => !!x) as string[]);
+    }
   void run(STORIES[i], i, c.signal).catch(() => undefined);
 }
 
@@ -194,6 +198,7 @@ async function run(story: Story, index: number, signal: AbortSignal) {
   const last = index === STORIES.length - 1;
   await say("erzaehlerin", last ? LINES.allDone : LINES.next, signal);
   if (last) {
+    void background(null);
     ui.set({ done: true });
     return;
   }
@@ -201,13 +206,21 @@ async function run(story: Story, index: number, signal: AbortSignal) {
   if (!signal.aborted) startStory(index + 1);
 }
 
+/** Shows a picture: its background sound fades in, then its opening effect plays. */
+async function scene(b: Picture, p: number, signal: AbortSignal, withEffect = true) {
+  ui.set({ picture: p });
+  void background(b.hintergrund);
+  if (withEffect && b.geraeusch) await effect(b.geraeusch, signal);
+}
+
 /** 4–6: only pictures. One tiny question per picture, then the child's own story is told back. */
 async function runBilder(story: Story, signal: AbortSignal) {
   for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
     const b = story.bilder[p];
-    ui.set({ picture: p });
+    await scene(b, p, signal);
     // First the companion tells what happens in the picture.
     await speak("erzaehlerin", b.lesen, signal);
+    if (b.geraeuschNach) await effect(b.geraeuschNach, signal);
     if (b.mitmachen && !signal.aborted) await mitmachen(b.mitmachen, signal);
     await sleep(400, signal);
   }
@@ -218,7 +231,7 @@ async function runBilder(story: Story, signal: AbortSignal) {
 async function mitmachen(m: { frage: string; hilfe: string; reaktion: string }, signal: AbortSignal) {
   await speak("erzaehlerin", m.frage, signal);
   for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
-    const h = await hear(signal, 2000, 7000);
+    const h = await hear(signal, 2500, 9000);
     if (signal.aborted) return;
     if (h.text && (await safety(h.text, signal))) return;
     const kind = answerKind(h.text, []);
@@ -257,8 +270,9 @@ async function openQuestion(q: string, signal: AbortSignal) {
 async function runLesen(story: Story, signal: AbortSignal) {
   for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
     const b = story.bilder[p];
-    ui.set({ picture: p });
+    await scene(b, p, signal);
     await speak("erzaehlerin", b.lesen, signal);
+    if (b.geraeuschNach) await effect(b.geraeuschNach, signal);
     if (b.kindLiest && !signal.aborted) {
       ui.set({ readLine: b.kindLiest });
       await speak("erzaehlerin", LINES.readNow, signal, false);
@@ -274,10 +288,18 @@ async function runLesen(story: Story, signal: AbortSignal) {
 async function runTheater(story: Story, signal: AbortSignal) {
   let first = true;
   for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
-    ui.set({ picture: p });
-    for (const l of story.bilder[p].skript) {
+    const b = story.bilder[p];
+    // In the script the effects come from the stage lines; only the owl hoots at the start.
+    await scene(b, p, signal, b.geraeusch === "eule");
+    for (const l of b.skript) {
       if (signal.aborted) return;
-      if (l.kind) {
+      if (l.sfx) {
+        // A sound word is a stage direction: it is heard as a sound, never read aloud.
+        ui.set({ sayingText: l.text });
+        await effect(l.sfx, signal);
+        ui.set({ sayingText: null });
+        log("Geräusch", l.text);
+      } else if (l.kind) {
         ui.set({ speaking: l.speaker, readLine: l.text });
         if (first) await speak("erzaehlerin", LINES.yourTurn, signal, false);
         first = false;
