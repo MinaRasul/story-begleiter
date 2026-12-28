@@ -1,10 +1,12 @@
 import { lineKey } from "./key";
+import type { Age } from "./lines";
+import pictures from "./pictures.json";
 import recorded from "./recorded.json";
 /**
  * The short stories. One entry per story, 4 pictures each, same pictures for every age.
  * Adding a story = one more entry here + 4 pictures in public/bilder.
  */
-export type Speaker = "erzaehlerin" | "fenna" | "olli" | "mond" | "igel" | "schnecke";
+export type Speaker = "erzaehlerin" | "fenna" | "olli" | "mond" | "igel" | "schnecke" | "rotkaeppchen" | "erzaehler";
 
 export interface ScriptLine {
   speaker: Speaker;
@@ -35,8 +37,13 @@ export interface Picture {
   mitmachen?: { frage: string; hilfe: string; reaktion: string };
   /** 7–10: one or two medium-length sentences. */
   lesen: string;
-  /** 7–10: the child reads this sentence aloud (one per story). */
+  /** 7–10 (older stories): the child reads this sentence aloud. */
   kindLiest?: string;
+  /**
+   * 7–10: a short part the companion reads (one sentence), then a part the child reads.
+   * stimme = whose recording helps when the child is stuck (default: the narrator).
+   */
+  zusammen?: { erz: string; kind: string; stimme?: Speaker };
   /** 11–12: very short script lines. */
   skript: ScriptLine[];
 }
@@ -44,6 +51,10 @@ export interface Picture {
 export interface Story {
   id: string;
   title: string;
+  /** Who tells this story (default: the companion's own voice). */
+  erzaehler?: Speaker;
+  /** Age groups that get this story (default: all). */
+  alter?: Age[];
   /** Who the child plays in 11–12. */
   rolle: Speaker;
   bilder: Picture[];
@@ -64,6 +75,9 @@ export const VOICES: Record<Speaker, { id: string; name: string }> = {
   mond: { id: "KSCfwwaXLQsqVymGuS2M", name: "Auré Lia – sanft, verträumt" },
   igel: { id: "DsJNFaZXbVnwO9Nycgo3", name: "Barnaby – frech, lustig" },
   schnecke: { id: "xLCJR8xcZX2YjImGFyGw", name: "Skittle Bee – frisch, neugierig" },
+  rotkaeppchen: { id: "VD1if7jDVYtAKs4P0FIY", name: "Milly Maple – hell, neugierig" },
+  /** Theatrical storyteller (a character, not a neutral voice), recorded with eleven_v3. */
+  erzaehler: { id: "6H3bSMYtaOIq4PGDaXum", name: "Rumble Rufus – verspielter Geschichten-Erzähler" },
 };
 
 export const NAMES: Record<Speaker, string> = {
@@ -73,9 +87,50 @@ export const NAMES: Record<Speaker, string> = {
   mond: "Mond",
   igel: "Igel",
   schnecke: "Schnecke",
+  rotkaeppchen: "Rotkäppchen",
+  erzaehler: "Erzähler",
 };
 
 export const ALL_STORIES: Story[] = [
+  {
+    id: "rotkaeppchen",
+    title: "Rotkäppchen und der hungrige Wolf",
+    alter: ["lesen"],
+    erzaehler: "erzaehler",
+    rolle: "rotkaeppchen",
+    bilder: [
+      {
+        img: "rotkaeppchen-1",
+        hintergrund: "morgen",
+        lesen: "",
+        zusammen: { erz: "Rotkäppchen ging mit einem Korb voll Kuchen durch den Wald.", kind: "Ich bringe Oma Kuchen und Saft!", stimme: "rotkaeppchen" },
+        skript: [],
+      },
+      {
+        img: "rotkaeppchen-2",
+        hintergrund: "morgen",
+        lesen: "",
+        zusammen: { erz: "Plötzlich stand ein großer Wolf mitten auf dem Weg.", kind: "Hallo, Wolf! Warum schaust du so traurig?", stimme: "rotkaeppchen" },
+        skript: [],
+      },
+      {
+        img: "rotkaeppchen-3",
+        hintergrund: "morgen",
+        lesen: "",
+        zusammen: { erz: "Der Wolf hatte großen Hunger. Sein Bauch knurrte ganz laut.", kind: "Du darfst ein Stück Kuchen haben!", stimme: "rotkaeppchen" },
+        skript: [],
+      },
+      {
+        img: "rotkaeppchen-4",
+        hintergrund: "morgen",
+        lesen: "",
+        zusammen: { erz: "Zusammen gingen sie zu Oma und aßen fröhlich Kuchen.", kind: "Mit Freunden schmeckt es am besten!", stimme: "rotkaeppchen" },
+        skript: [],
+      },
+    ],
+    endFrage: "Was würdest du dem Wolf mitbringen?",
+    improv: { frage: "", antwortVon: "erzaehlerin", antwort: "" },
+  },
   {
     id: "mond",
     title: "Fenna rettet den Mond",
@@ -85,14 +140,15 @@ export const ALL_STORIES: Story[] = [
         img: "mond-1",
         hintergrund: "nacht",
         mitmachen: {
-          frage: "Fenna will den Mond suchen. Was soll sie mitnehmen?",
+          frage: "Fenna will den Mond suchen. Was soll Fenna mitnehmen?",
           hilfe: "Vielleicht eine Taschenlampe? Oder ihr Kuscheltier? Was meinst du?",
           reaktion: "Oh ja, das nimmt Fenna mit! Los geht es.",
         },
         lesen: "Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf. Der Mond war verschwunden!",
+        zusammen: { erz: "Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf.", kind: "Der Mond war verschwunden!" },
         skript: [
           { speaker: "erzaehlerin", text: "Nacht. Kein Mond." },
-          { speaker: "fenna", text: "Wo ist er hin?", kind: true },
+          { speaker: "fenna", text: "Wo ist der Mond hin? Ohne ihn kann ich nicht schlafen!", kind: true },
         ],
       },
       {
@@ -100,24 +156,25 @@ export const ALL_STORIES: Story[] = [
         hintergrund: "nacht",
         geraeusch: "eule",
         lesen: "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.",
+        zusammen: { erz: "Im dunklen Wald saß die Eule Olli auf einem Ast.", kind: "„Ich weiß, wo der Mond ist“, sagte Olli leise." },
         skript: [
           { speaker: "olli", text: "Huhu! Ich weiß es." },
-          { speaker: "fenna", text: "Zeig mir den Weg!", kind: true },
+          { speaker: "fenna", text: "Bitte zeig mir den Weg, Olli. Ich will dem Mond helfen!", kind: true },
         ],
       },
       {
         img: "mond-3",
         hintergrund: "nacht",
         mitmachen: {
-          frage: "Der Mond steckt fest. Wie können sie ihm helfen?",
-          hilfe: "Sollen sie ziehen? Oder ganz laut rufen? Sag es mir!",
-          reaktion: "Gute Idee! Das probieren sie jetzt.",
+          frage: "Der Mond steckt fest. Wie können Fenna und Olli helfen?",
+          hilfe: "Ganz fest ziehen? Oder laut rufen? Sag es mir!",
+          reaktion: "Gute Idee! Das probieren die beiden jetzt.",
         },
         lesen: "Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.",
-        kindLiest: "Keine Angst, Mond! Wir helfen dir.",
+        zusammen: { erz: "Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.", kind: "Keine Angst, Mond! Wir helfen dir.", stimme: "fenna" },
         skript: [
           { speaker: "mond", text: "Ich stecke fest." },
-          { speaker: "fenna", text: "Halt durch, Mond!", kind: true },
+          { speaker: "fenna", text: "Halt durch, Mond! Wir holen dich ganz bestimmt da raus!", kind: true },
         ],
       },
       {
@@ -125,10 +182,11 @@ export const ALL_STORIES: Story[] = [
         hintergrund: "nacht",
         geraeusch: "plopp",
         lesen: "Fenna und Olli zogen und wackelten, bis der Mond frei war. Nun leuchtete er wieder hell.",
+        zusammen: { erz: "Fenna und Olli zogen und wackelten, bis der Mond frei war.", kind: "Nun leuchtete er wieder hell." },
         skript: [
           { speaker: "erzaehlerin", text: "Wackel, wackel … Plopp!", sfx: "plopp" },
           { speaker: "mond", text: "Ich bin frei!" },
-          { speaker: "fenna", text: "Wir haben es geschafft!", kind: true },
+          { speaker: "fenna", text: "Wir haben es geschafft! Du bist frei, lieber Mond!", kind: true },
         ],
       },
     ],
@@ -149,9 +207,10 @@ export const ALL_STORIES: Story[] = [
           reaktion: "Oh, toll! Fenna hält ihn ganz fest.",
         },
         lesen: "Am Morgen fand die kleine Füchsin Fenna einen roten Ballon, der im Busch festhing.",
+        zusammen: { erz: "Am Morgen fand die kleine Füchsin Fenna einen roten Ballon, der im Busch festhing.", kind: "Oh! Der ist ja schön!", stimme: "fenna" },
         skript: [
           { speaker: "erzaehlerin", text: "Ein Busch. Ein roter Ballon." },
-          { speaker: "fenna", text: "Oh! Der ist ja schön!", kind: true },
+          { speaker: "fenna", text: "Oh, ein roter Ballon! Der ist so schön, den nehme ich mit!", kind: true },
         ],
       },
       {
@@ -159,24 +218,25 @@ export const ALL_STORIES: Story[] = [
         hintergrund: "wind",
         geraeusch: "windstoss",
         lesen: "Fenna zog an der Schnur. Da kam ein Windstoß, und der Ballon hob sie hoch in die Luft!",
+        zusammen: { erz: "Fenna zog an der Schnur.", kind: "Da kam ein Windstoß, und der Ballon hob sie hoch in die Luft!" },
         skript: [
           { speaker: "erzaehlerin", text: "Ein Windstoß. Hui!", sfx: "windstoss" },
-          { speaker: "fenna", text: "Hilfe! Ich fliege!", kind: true },
+          { speaker: "fenna", text: "Hilfe, ich fliege! Der Wind trägt mich ganz hoch hinauf!", kind: true },
         ],
       },
       {
         img: "ballon-3",
         hintergrund: "wind",
         mitmachen: {
-          frage: "Fenna ist hoch oben. Was soll sie Olli zurufen?",
+          frage: "Fenna ist hoch oben. Was ruft Fenna zu Olli?",
           hilfe: "Vielleicht: Hilfe? Oder: Hallo, Olli? Ruf mal laut!",
           reaktion: "Olli hat dich gehört! Er hilft ihr.",
         },
         lesen: "Da flog die Eule Olli herbei. „Keine Angst, ich bleibe bei dir!“, rief Olli.",
-        kindLiest: "Danke, Olli! Wie komme ich wieder runter?",
+        zusammen: { erz: "Da flog die Eule Olli herbei. „Keine Angst, ich bleibe bei dir!“, rief Olli.", kind: "Danke, Olli! Wie komme ich wieder runter?", stimme: "fenna" },
         skript: [
           { speaker: "olli", text: "Keine Angst! Ich bin da." },
-          { speaker: "fenna", text: "Wie komme ich runter?", kind: true },
+          { speaker: "fenna", text: "Olli, wie komme ich nur wieder runter auf die Wiese?", kind: true },
         ],
       },
       {
@@ -184,10 +244,11 @@ export const ALL_STORIES: Story[] = [
         hintergrund: "morgen",
         geraeuschNach: "plumps",
         lesen: "Olli zeigte ihr den Weg, und Fenna landete sanft auf einer bunten Blumenwiese.",
+        zusammen: { erz: "Olli zeigte ihr den Weg, und Fenna landete sanft auf einer bunten Blumenwiese.", kind: "Das war toll! Danke, Olli!", stimme: "fenna" },
         skript: [
           { speaker: "olli", text: "Langsam. Und jetzt: loslassen!" },
           { speaker: "erzaehlerin", text: "Plumps! Mitten in die Blumen.", sfx: "plumps" },
-          { speaker: "fenna", text: "Das war toll! Danke, Olli!", kind: true },
+          { speaker: "fenna", text: "Das war toll! Danke, Olli, du bist ein echter Freund!", kind: true },
         ],
       },
     ],
@@ -252,22 +313,53 @@ export const ALL_STORIES: Story[] = [
   },
 ];
 
-/** Every fixed line of a story, as (speaker, text). */
-export function storyLines(st: Story): [Speaker, string][] {
+/** The fixed lines one age group needs from a story, as (speaker, text). */
+export function linesFor(st: Story, age: Age): [Speaker, string][] {
   const out: [Speaker, string][] = [];
   for (const b of st.bilder) {
-    out.push(["erzaehlerin", b.lesen]);
-    if (b.mitmachen) out.push(["erzaehlerin", b.mitmachen.frage], ["erzaehlerin", b.mitmachen.hilfe], ["erzaehlerin", b.mitmachen.reaktion]);
-    if (b.kindLiest) out.push([st.rolle, b.kindLiest]);
-    for (const l of b.skript) if (!l.sfx) out.push([l.speaker, l.text]);
+    if (age === "bilder") {
+      out.push(["erzaehlerin", b.lesen]);
+      if (b.mitmachen) out.push(["erzaehlerin", b.mitmachen.frage], ["erzaehlerin", b.mitmachen.hilfe], ["erzaehlerin", b.mitmachen.reaktion]);
+    } else if (age === "lesen") {
+      if (b.zusammen) out.push([st.erzaehler ?? "erzaehlerin", b.zusammen.erz], [b.zusammen.stimme ?? "erzaehlerin", b.zusammen.kind]);
+      else {
+        out.push(["erzaehlerin", b.lesen]);
+        if (b.kindLiest) out.push([st.rolle, b.kindLiest]);
+      }
+    } else {
+      // The child's own lines need no recording: the child reads them.
+      for (const l of b.skript) if (!l.sfx && !l.kind) out.push([l.speaker, l.text]);
+    }
   }
-  out.push(["erzaehlerin", st.endFrage], ["erzaehlerin", st.improv.frage], [st.improv.antwortVon, st.improv.antwort]);
+  if (age === "lesen") out.push(["erzaehlerin", st.endFrage]);
+  if (age === "theater") out.push(["erzaehlerin", st.improv.frage], [st.improv.antwortVon, st.improv.antwort]);
   return out;
 }
 
+const AGES: Age[] = ["bilder", "lesen", "theater"];
+/** Every fixed line of a story for all its age groups. */
+export function storyLines(st: Story): [Speaker, string][] {
+  const seen = new Set<string>();
+  return AGES.filter((a) => !st.alter || st.alter.includes(a))
+    .flatMap((a) => linesFor(st, a))
+    .filter(([sp, t]) => !seen.has(sp + t) && !!seen.add(sp + t));
+}
+
 /**
- * Only stories whose every line is recorded are shown, so children never hear the
- * robotic browser voice. A story appears by itself once its recordings are in.
+ * A story appears in an age group only when every line it needs there is recorded and every
+ * picture is there, so children never hear the robotic browser voice or see an empty page.
  */
 const have = new Set(recorded as string[]);
-export const STORIES = ALL_STORIES.filter((st) => storyLines(st).every(([sp, t]) => have.has(lineKey(sp, t))));
+const pics = new Set(pictures as string[]);
+export const isRecorded = (sp: Speaker, t: string) => have.has(lineKey(sp, t));
+const BY_AGE = Object.fromEntries(
+  AGES.map((a) => [
+    a,
+    ALL_STORIES.filter(
+      (st) => (!st.alter || st.alter.includes(a)) && st.bilder.every((b) => pics.has(b.img)) && linesFor(st, a).every(([sp, t]) => isRecorded(sp, t)),
+    ),
+  ]),
+) as Record<Age, Story[]>;
+export function storiesFor(age: Age): Story[] {
+  return BY_AGE[age];
+}

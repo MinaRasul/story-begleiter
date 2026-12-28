@@ -4,7 +4,7 @@ import { clearLog, isSoundOn, readLog, setSoundOn, unlock } from "./audio";
 import { parentContinue, startAge, startStory, stopAll, talkNow } from "./engine";
 import type { Age } from "./lines";
 import { requestMic, retryMic, submitTyped } from "./listen";
-import { NAMES, STORIES } from "./stories";
+import { NAMES, storiesFor } from "./stories";
 import { ui } from "./store";
 
 export function App() {
@@ -97,14 +97,14 @@ function Pic({ name, className }: { name: string; className?: string }) {
 
 function Feed() {
   const s = ui.use((x) => x);
-  const story = STORIES[s.story];
+  const story = storiesFor(s.age)[s.story];
   const pic = story.bilder[s.picture];
   const touch = useRef<number | null>(null);
   const wheel = useRef(0);
 
   const go = (d: number) => {
     const n = s.story + d;
-    if (n >= 0 && n < STORIES.length) startStory(n);
+    if (n >= 0 && n < storiesFor(s.age).length) startStory(n);
   };
   const onEnd = (y: number) => {
     if (touch.current === null) return;
@@ -140,7 +140,7 @@ function Feed() {
         <div className="topbar__title">
           <b>{story.title}</b>
           <span>
-            Geschichte {s.story + 1} von {STORIES.length}
+            Geschichte {s.story + 1} von {storiesFor(s.age).length}
           </span>
         </div>
         <SoundToggle />
@@ -180,7 +180,7 @@ function Feed() {
           <button className="navbtn" disabled={s.story === 0} onClick={() => go(-1)} aria-label="Vorherige Geschichte">
             ↑
           </button>
-          <button className="navbtn navbtn--next" disabled={s.story === STORIES.length - 1} onClick={() => go(1)} aria-label="Nächste Geschichte">
+          <button className="navbtn navbtn--next" disabled={s.story === storiesFor(s.age).length - 1} onClick={() => go(1)} aria-label="Nächste Geschichte">
             ↓
           </button>
         </div>
@@ -210,7 +210,7 @@ function Feed() {
 
 function ReadText() {
   const s = ui.use((x) => x);
-  const b = STORIES[s.story].bilder[s.picture];
+  const b = storiesFor(s.age)[s.story].bilder[s.picture];
   return (
     <div className="readtext">
       <p className={s.sayingText === b.lesen ? "is-read" : ""}>{b.lesen}</p>
@@ -260,7 +260,7 @@ function SoundToggle() {
 
 function Script() {
   const s = ui.use((x) => x);
-  const story = STORIES[s.story];
+  const story = storiesFor(s.age)[s.story];
   const lines = story.bilder[s.picture].skript;
   return (
     <div className="script">

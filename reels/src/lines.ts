@@ -15,6 +15,8 @@ export const LINES = {
   noIdea: "Das macht nichts. Komm, wir schauen weiter!",
   readNow: "Jetzt du! Lies mal vor.",
   readHelp: "Ich lese mit dir:",
+  /** Theatre: the child's own line has no recording. */
+  readSelf: "Schau auf den Text und lies einfach vor!",
   yourTurn: "Du bist dran!",
   praise: ["Super gelesen!", "Toll gemacht!"],
   next: "Nächste Geschichte!",

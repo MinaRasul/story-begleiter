@@ -8,7 +8,10 @@ import { maskText } from "../../src/shared/safety/words";
 import { background, effect, log, prefetch, prefetchSounds, say, sfx, stopSpeaking } from "./audio";
 import { LINES, SAFETY, type Age } from "./lines";
 import { listen } from "./listen";
-import { STORIES, storyLines, type Picture, type Speaker, type Story } from "./stories";
+import { isRecorded, storiesFor, storyLines, type Picture, type Speaker, type Story } from "./stories";
+
+/** The stories of the chosen age group. */
+const list = () => storiesFor(ui.get().age);
 import { ui } from "./store";
 
 let ctrl: AbortController | null = null;
@@ -35,19 +38,19 @@ export function startAge(age: Age) {
 }
 
 export function startStory(i: number) {
-  const n = STORIES.length;
+  const n = list().length;
   if (i < 0 || i >= n) return;
   ctrl?.abort();
   stopSpeaking();
   const c = (ctrl = new AbortController());
   ui.set({ story: i, picture: 0, readLine: null, readMatched: null, caption: null, celebrate: false, done: false, transcript: "" });
-  log("Geschichte", STORIES[i].title);
-  for (const st of [STORIES[i], STORIES[i + 1]])
+  log("Geschichte", list()[i].title);
+  for (const st of [list()[i], list()[i + 1]])
     if (st) {
       prefetch(storyLines(st));
       prefetchSounds(st.bilder.flatMap((b) => [b.hintergrund, b.geraeusch, b.geraeuschNach, ...b.skript.map((l) => l.sfx)]).filter((x) => !!x) as string[]);
     }
-  void run(STORIES[i], i, c.signal).catch(() => undefined);
+  void run(list()[i], i, c.signal).catch(() => undefined);
 }
 
 export function stopAll() {
@@ -172,8 +175,10 @@ async function readAloud(speaker: Speaker, line: string, signal: AbortSignal, pr
     }
     if (h.text && ratio < 0.3 && (await safety(h.text, signal))) continue;
     log("Hilfe beim Lesen gegeben", line);
-    await say("erzaehlerin", LINES.readHelp, signal);
-    await say(speaker, line, signal);
+    if (isRecorded(speaker, line)) {
+      await say("erzaehlerin", LINES.readHelp, signal);
+      await say(speaker, line, signal);
+    } else await say("erzaehlerin", LINES.readSelf, signal);
     if (attempt === 1) {
       await say("erzaehlerin", LINES.praise[1], signal);
       break;
@@ -195,7 +200,7 @@ async function run(story: Story, index: number, signal: AbortSignal) {
 
   ui.set({ celebrate: true, caption: null });
   void sfx("party");
-  const last = index === STORIES.length - 1;
+  const last = index === list().length - 1;
   await say("erzaehlerin", last ? LINES.allDone : LINES.next, signal);
   if (last) {
     void background(null);
@@ -266,19 +271,24 @@ async function openQuestion(q: string, signal: AbortSignal) {
   else if (kind === "dunno") await say("erzaehlerin", LINES.noIdea, signal);
 }
 
-/** 7–10: medium sentences read aloud; the child reads one sentence; one question at the end. */
+/** 7–10: the companion reads one short sentence, then the child reads the next one. */
 async function runLesen(story: Story, signal: AbortSignal) {
+  let first = true;
   for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
     const b = story.bilder[p];
     await scene(b, p, signal);
-    await speak("erzaehlerin", b.lesen, signal);
+    const erz = b.zusammen?.erz ?? b.lesen;
+    const kind = b.zusammen?.kind ?? b.kindLiest;
+    await speak(story.erzaehler ?? "erzaehlerin", erz, signal);
     if (b.geraeuschNach) await effect(b.geraeuschNach, signal);
-    if (b.kindLiest && !signal.aborted) {
-      ui.set({ readLine: b.kindLiest });
-      await speak("erzaehlerin", LINES.readNow, signal, false);
-      await readAloud(story.rolle, b.kindLiest, signal);
+    if (kind && !signal.aborted) {
+      ui.set({ readLine: kind });
+      // "Jetzt du!" only the first time: afterwards the highlighted box and the chime are enough.
+      if (first) await speak("erzaehlerin", LINES.readNow, signal, false);
+      first = false;
+      await readAloud(b.zusammen?.stimme ?? (b.zusammen ? "erzaehlerin" : story.rolle), kind, signal);
     }
-    await sleep(500, signal);
+    await sleep(400, signal);
   }
   if (signal.aborted) return;
   await openQuestion(story.endFrage, signal);

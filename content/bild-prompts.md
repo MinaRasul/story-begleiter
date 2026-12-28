@@ -60,3 +60,27 @@ Children's picture book illustration in soft watercolour and gouache, classic Eu
 ```
 Children's picture book illustration in soft watercolour and gouache, classic European bedtime picture book style, gentle visible paper texture, soft light, cosy and calm, nothing scary. Wide landscape format 16:9, the main characters in the middle of the picture. Absolutely no text, letters or words in the image. Soft warm palette, the rain has stopped and a faint rainbow appears. The little snail with the orange shell and the slightly wet hedgehog sit together under a big red mushroom with white dots like an umbrella, both smiling, sharing the shelter.
 ```
+
+## `rotkaeppchen-1.jpg` – Rotkäppchen und der hungrige Wolf – Bild 1
+
+```
+Children's picture book illustration in soft watercolour and gouache, classic European bedtime picture book style, gentle visible paper texture, soft light, cosy and calm, nothing scary. Wide landscape format 16:9, the main characters in the middle of the picture. Absolutely no text, letters or words in the image. Rotkäppchen is a cheerful little girl of about seven with a red hooded cape, brown braids and rosy cheeks. The wolf is a big, fluffy grey wolf with soft round eyes and a friendly, slightly shy face, never scary, no sharp teeth. Soft sunny forest palette of fresh green, warm yellow and red. Rotkäppchen walks happily along a forest path with a small wicker basket full of cake and a bottle of juice. Flowers and sunbeams between the trees.
+```
+
+## `rotkaeppchen-2.jpg` – Rotkäppchen und der hungrige Wolf – Bild 2
+
+```
+Children's picture book illustration in soft watercolour and gouache, classic European bedtime picture book style, gentle visible paper texture, soft light, cosy and calm, nothing scary. Wide landscape format 16:9, the main characters in the middle of the picture. Absolutely no text, letters or words in the image. Rotkäppchen is a cheerful little girl of about seven with a red hooded cape, brown braids and rosy cheeks. The wolf is a big, fluffy grey wolf with soft round eyes and a friendly, slightly shy face, never scary, no sharp teeth. Soft sunny forest palette of fresh green, warm yellow and red. On the forest path Rotkäppchen meets the wolf, who sits in the middle of the path and looks a little sad. She looks at him curiously and kindly, not afraid.
+```
+
+## `rotkaeppchen-3.jpg` – Rotkäppchen und der hungrige Wolf – Bild 3
+
+```
+Children's picture book illustration in soft watercolour and gouache, classic European bedtime picture book style, gentle visible paper texture, soft light, cosy and calm, nothing scary. Wide landscape format 16:9, the main characters in the middle of the picture. Absolutely no text, letters or words in the image. Rotkäppchen is a cheerful little girl of about seven with a red hooded cape, brown braids and rosy cheeks. The wolf is a big, fluffy grey wolf with soft round eyes and a friendly, slightly shy face, never scary, no sharp teeth. Soft sunny forest palette of fresh green, warm yellow and red. Rotkäppchen kindly hands a piece of cake from her basket to the wolf, who holds his tummy and smiles shyly and gratefully.
+```
+
+## `rotkaeppchen-4.jpg` – Rotkäppchen und der hungrige Wolf – Bild 4
+
+```
+Children's picture book illustration in soft watercolour and gouache, classic European bedtime picture book style, gentle visible paper texture, soft light, cosy and calm, nothing scary. Wide landscape format 16:9, the main characters in the middle of the picture. Absolutely no text, letters or words in the image. Rotkäppchen is a cheerful little girl of about seven with a red hooded cape, brown braids and rosy cheeks. The wolf is a big, fluffy grey wolf with soft round eyes and a friendly, slightly shy face, never scary, no sharp teeth. Warm cosy palette of red, honey yellow and soft green. Inside a small cosy cottage, grandma with glasses, Rotkäppchen and the friendly wolf sit together at a wooden table eating cake and laughing. A teapot and flowers on the table.
+```
