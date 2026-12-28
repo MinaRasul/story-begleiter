@@ -481,5 +481,43 @@
 "text": "Olli hat dich gehört! Er hilft ihr.",
 "story": "ballon"
 }
+],
+"fix-du": [
+{
+"key": "erzaehlerin-13a08f96",
+"speaker": "erzaehlerin",
+"text": "Der Mond steckt fest. Wie können Fenna und Olli helfen?",
+"story": "-"
+},
+{
+"key": "erzaehlerin-a1e07bfb",
+"speaker": "erzaehlerin",
+"text": "Ganz fest ziehen? Oder laut rufen? Sag es mir!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-9afca993",
+"speaker": "erzaehlerin",
+"text": "Gute Idee! Das probieren die beiden jetzt.",
+"story": "-"
+},
+{
+"key": "erzaehlerin-c0ba1510",
+"speaker": "erzaehlerin",
+"text": "Fenna ist hoch oben. Was ruft Fenna zu Olli?",
+"story": "-"
+},
+{
+"key": "erzaehlerin-2d5861f0",
+"speaker": "erzaehlerin",
+"text": "Schau auf den Text und lies einfach vor!",
+"story": "-"
+},
+{
+"key": "erzaehlerin-8659051d",
+"speaker": "erzaehlerin",
+"text": "Was würdest du dem Wolf mitbringen?",
+"story": "-"
+}
 ]
 }
