@@ -1,3 +1,5 @@
+import { lineKey } from "./key";
+import recorded from "./recorded.json";
 /**
  * The short stories. One entry per story, 4 pictures each, same pictures for every age.
  * Adding a story = one more entry here + 4 pictures in public/bilder.
@@ -13,10 +15,12 @@ export interface ScriptLine {
 
 export interface Picture {
   img: string;
-  /** 4–6: one very short question about the picture. */
-  frage: string;
-  /** 4–6: words that show the child understood the picture (a match gets "Ja, genau!"). */
-  stichworte: string[];
+  /**
+   * 4–6: after telling the picture, the child adds something to the story.
+   * hilfe = the push with two choices when the child is quiet or says "weiß nicht";
+   * reaktion = the companion's answer that fits this question.
+   */
+  mitmachen?: { frage: string; hilfe: string; reaktion: string };
   /** 7–10: one or two medium-length sentences. */
   lesen: string;
   /** 7–10: the child reads this sentence aloud (one per story). */
@@ -59,7 +63,7 @@ export const NAMES: Record<Speaker, string> = {
   schnecke: "Schnecke",
 };
 
-export const STORIES: Story[] = [
+export const ALL_STORIES: Story[] = [
   {
     id: "mond",
     title: "Fenna rettet den Mond",
@@ -67,8 +71,11 @@ export const STORIES: Story[] = [
     bilder: [
       {
         img: "mond-1",
-        stichworte: ["mond"],
-        frage: "Schau mal! Was fehlt am Himmel?",
+        mitmachen: {
+          frage: "Fenna will den Mond suchen. Was soll sie mitnehmen?",
+          hilfe: "Vielleicht eine Taschenlampe? Oder ihr Kuscheltier? Was meinst du?",
+          reaktion: "Oh ja, das nimmt Fenna mit! Los geht es.",
+        },
         lesen: "Eines Nachts schaute die kleine Füchsin Fenna zum Himmel hinauf. Der Mond war verschwunden!",
         skript: [
           { speaker: "erzaehlerin", text: "Nacht. Kein Mond." },
@@ -77,8 +84,6 @@ export const STORIES: Story[] = [
       },
       {
         img: "mond-2",
-        stichworte: ["eule", "olli", "vogel", "uhu"],
-        frage: "Wen trifft Fenna da?",
         lesen: "Im dunklen Wald saß die Eule Olli auf einem Ast. „Ich weiß, wo der Mond ist“, sagte Olli leise.",
         skript: [
           { speaker: "olli", text: "Huhu! Ich weiß es." },
@@ -87,8 +92,11 @@ export const STORIES: Story[] = [
       },
       {
         img: "mond-3",
-        stichworte: ["fest", "baum", "weint", "traurig", "ast", "äste", "klemmt", "hängt"],
-        frage: "Oh! Was ist mit dem Mond passiert?",
+        mitmachen: {
+          frage: "Der Mond steckt fest. Wie können sie ihm helfen?",
+          hilfe: "Sollen sie ziehen? Oder ganz laut rufen? Sag es mir!",
+          reaktion: "Gute Idee! Das probieren sie jetzt.",
+        },
         lesen: "Der Mond steckte zwischen den Ästen des höchsten Baumes fest und weinte.",
         kindLiest: "Keine Angst, Mond! Wir helfen dir.",
         skript: [
@@ -98,8 +106,6 @@ export const STORIES: Story[] = [
       },
       {
         img: "mond-4",
-        stichworte: ["frei", "hell", "raus", "leucht", "geschafft", "fliegt", "himmel"],
-        frage: "Wie geht es aus?",
         lesen: "Fenna und Olli zogen und wackelten, bis der Mond frei war. Nun leuchtete er wieder hell.",
         skript: [
           { speaker: "erzaehlerin", text: "Wackel. Wackel. Plopp!" },
@@ -118,8 +124,11 @@ export const STORIES: Story[] = [
     bilder: [
       {
         img: "ballon-1",
-        stichworte: ["ballon", "luftballon"],
-        frage: "Was hat Fenna da gefunden?",
+        mitmachen: {
+          frage: "Was würdest du mit dem Ballon machen?",
+          hilfe: "Damit spielen? Oder ihn ganz fest halten? Was meinst du?",
+          reaktion: "Oh, toll! Fenna hält ihn ganz fest.",
+        },
         lesen: "Am Morgen fand die kleine Füchsin Fenna einen roten Ballon, der im Busch festhing.",
         skript: [
           { speaker: "erzaehlerin", text: "Ein Busch. Ein roter Ballon." },
@@ -128,8 +137,6 @@ export const STORIES: Story[] = [
       },
       {
         img: "ballon-2",
-        stichworte: ["fliegt", "flieg", "luft", "hoch", "wind", "weg"],
-        frage: "Huch! Was passiert mit Fenna?",
         lesen: "Fenna zog an der Schnur. Da kam ein Windstoß, und der Ballon hob sie hoch in die Luft!",
         skript: [
           { speaker: "erzaehlerin", text: "Ein Windstoß. Hui!" },
@@ -138,8 +145,11 @@ export const STORIES: Story[] = [
       },
       {
         img: "ballon-3",
-        stichworte: ["olli", "eule", "vogel", "uhu"],
-        frage: "Wer kommt Fenna helfen?",
+        mitmachen: {
+          frage: "Fenna ist hoch oben. Was soll sie Olli zurufen?",
+          hilfe: "Vielleicht: Hilfe? Oder: Hallo, Olli? Ruf mal laut!",
+          reaktion: "Olli hat dich gehört! Er hilft ihr.",
+        },
         lesen: "Da flog die Eule Olli herbei. „Keine Angst, ich bleibe bei dir!“, rief Olli.",
         kindLiest: "Danke, Olli! Wie komme ich wieder runter?",
         skript: [
@@ -149,8 +159,6 @@ export const STORIES: Story[] = [
       },
       {
         img: "ballon-4",
-        stichworte: ["wiese", "blumen", "unten", "landet", "boden", "runter"],
-        frage: "Wo landet Fenna?",
         lesen: "Olli zeigte ihr den Weg, und Fenna landete sanft auf einer bunten Blumenwiese.",
         skript: [
           { speaker: "olli", text: "Langsam. Und jetzt: loslassen!" },
@@ -169,8 +177,11 @@ export const STORIES: Story[] = [
     bilder: [
       {
         img: "schnecke-1",
-        stichworte: ["igel", "schnecke", "rennen"],
-        frage: "Wer steht da am Start?",
+        mitmachen: {
+          frage: "Wer gewinnt wohl? Der Igel oder die Schnecke?",
+          hilfe: "Der schnelle Igel? Oder die kleine Schnecke? Was glaubst du?",
+          reaktion: "Spannend! Gleich wissen wir es.",
+        },
         lesen: "Der Igel und die Schnecke machten ein Wettrennen bis zum großen roten Pilz.",
         skript: [
           { speaker: "igel", text: "Ich bin viel schneller als du!" },
@@ -179,8 +190,6 @@ export const STORIES: Story[] = [
       },
       {
         img: "schnecke-2",
-        stichworte: ["regen", "regnet", "nass", "rollt", "kugel"],
-        frage: "Oh! Was passiert jetzt?",
         lesen: "Der Igel rannte los. Doch plötzlich regnete es, und er rollte sich ganz fest zusammen.",
         skript: [
           { speaker: "erzaehlerin", text: "Los! Und dann: Regen." },
@@ -189,8 +198,11 @@ export const STORIES: Story[] = [
       },
       {
         img: "schnecke-3",
-        stichworte: ["schnecke"],
-        frage: "Wer kommt weiter?",
+        mitmachen: {
+          frage: "Die Schnecke mag Regen. Magst du auch Regen?",
+          hilfe: "In Pfützen springen? Oder lieber im Warmen bleiben? Erzähl mal!",
+          reaktion: "Oh, schön! Die Schnecke freut sich.",
+        },
         lesen: "Die Schnecke mochte den Regen. Sie kroch langsam, aber fröhlich weiter bis zum Pilz.",
         kindLiest: "Langsam ist auch schön!",
         skript: [
@@ -200,8 +212,6 @@ export const STORIES: Story[] = [
       },
       {
         img: "schnecke-4",
-        stichworte: ["igel", "schnecke", "beide", "zusammen", "pilz"],
-        frage: "Wer sitzt da unter dem Pilz?",
         lesen: "Die Schnecke rief den nassen Igel zu sich. Zusammen warteten sie unter dem Pilz auf die Sonne.",
         skript: [
           { speaker: "schnecke", text: "Igel! Komm unter den Pilz!", kind: true },
@@ -213,3 +223,23 @@ export const STORIES: Story[] = [
     improv: { frage: "Was sagt die Schnecke jetzt zum Igel?", antwortVon: "igel", antwort: "Du bist eine gute Freundin!" },
   },
 ];
+
+/** Every fixed line of a story, as (speaker, text). */
+export function storyLines(st: Story): [Speaker, string][] {
+  const out: [Speaker, string][] = [];
+  for (const b of st.bilder) {
+    out.push(["erzaehlerin", b.lesen]);
+    if (b.mitmachen) out.push(["erzaehlerin", b.mitmachen.frage], ["erzaehlerin", b.mitmachen.hilfe], ["erzaehlerin", b.mitmachen.reaktion]);
+    if (b.kindLiest) out.push([st.rolle, b.kindLiest]);
+    for (const l of b.skript) out.push([l.speaker, l.text]);
+  }
+  out.push(["erzaehlerin", st.endFrage], ["erzaehlerin", st.improv.frage], [st.improv.antwortVon, st.improv.antwort]);
+  return out;
+}
+
+/**
+ * Only stories whose every line is recorded are shown, so children never hear the
+ * robotic browser voice. A story appears by itself once its recordings are in.
+ */
+const have = new Set(recorded as string[]);
+export const STORIES = ALL_STORIES.filter((st) => storyLines(st).every(([sp, t]) => have.has(lineKey(sp, t))));

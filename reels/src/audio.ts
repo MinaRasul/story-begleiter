@@ -10,7 +10,7 @@ import { ui } from "./store";
 
 const have = new Set<string>(recorded as string[]);
 /** Slightly faster than normal: lively, not sleepy. */
-const RATE: Record<Speaker, number> = { erzaehlerin: 1.1, fenna: 1.05, olli: 1, mond: 1, igel: 1.05, schnecke: 1 };
+const RATE: Record<Speaker, number> = { erzaehlerin: 1.05, fenna: 1, olli: 1, mond: 1, igel: 1, schnecke: 1 };
 /** Browser voice pitch per role (only for the fallback). */
 const PITCH: Record<Speaker, number> = { erzaehlerin: 1.05, fenna: 1.35, olli: 0.8, mond: 1.1, igel: 1.2, schnecke: 1.15 };
 

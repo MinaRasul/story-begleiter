@@ -407,5 +407,79 @@
 "speaker": "erzaehlerin",
 "text": "Das macht nichts. Komm, wir schauen weiter!"
 }
+],
+"mitmachen": [
+{
+"key": "erzaehlerin-e6fc1299",
+"speaker": "erzaehlerin",
+"text": "Fenna will den Mond suchen. Was soll sie mitnehmen?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-61d8cdb2",
+"speaker": "erzaehlerin",
+"text": "Vielleicht eine Taschenlampe? Oder ihr Kuscheltier? Was meinst du?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-e09f0358",
+"speaker": "erzaehlerin",
+"text": "Oh ja, das nimmt Fenna mit! Los geht es.",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-74cc2da6",
+"speaker": "erzaehlerin",
+"text": "Der Mond steckt fest. Wie können sie ihm helfen?",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-54ed47cb",
+"speaker": "erzaehlerin",
+"text": "Sollen sie ziehen? Oder ganz laut rufen? Sag es mir!",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-3d3362ff",
+"speaker": "erzaehlerin",
+"text": "Gute Idee! Das probieren sie jetzt.",
+"story": "mond"
+},
+{
+"key": "erzaehlerin-b5ce4956",
+"speaker": "erzaehlerin",
+"text": "Was würdest du mit dem Ballon machen?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-adc85f01",
+"speaker": "erzaehlerin",
+"text": "Damit spielen? Oder ihn ganz fest halten? Was meinst du?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-d694f0f0",
+"speaker": "erzaehlerin",
+"text": "Oh, toll! Fenna hält ihn ganz fest.",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-00927c34",
+"speaker": "erzaehlerin",
+"text": "Fenna ist hoch oben. Was soll sie Olli zurufen?",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-4e87cc0f",
+"speaker": "erzaehlerin",
+"text": "Vielleicht: Hilfe? Oder: Hallo, Olli? Ruf mal laut!",
+"story": "ballon"
+},
+{
+"key": "erzaehlerin-dd90e9f3",
+"speaker": "erzaehlerin",
+"text": "Olli hat dich gehört! Er hilft ihr.",
+"story": "ballon"
+}
 ]
 }

@@ -8,7 +8,7 @@ import { maskText } from "../../src/shared/safety/words";
 import { log, prefetch, say, sfx, stopSpeaking } from "./audio";
 import { LINES, SAFETY, type Age } from "./lines";
 import { listen } from "./listen";
-import { STORIES, type Speaker, type Story } from "./stories";
+import { STORIES, storyLines, type Speaker, type Story } from "./stories";
 import { ui } from "./store";
 
 let ctrl: AbortController | null = null;
@@ -44,17 +44,6 @@ export function startStory(i: number) {
   log("Geschichte", STORIES[i].title);
   for (const st of [STORIES[i], STORIES[i + 1]]) if (st) prefetch(storyLines(st));
   void run(STORIES[i], i, c.signal).catch(() => undefined);
-}
-
-function storyLines(st: Story): [Speaker, string][] {
-  const out: [Speaker, string][] = [];
-  for (const b of st.bilder) {
-    out.push(["erzaehlerin", b.frage], ["erzaehlerin", b.lesen]);
-    if (b.kindLiest) out.push([st.rolle, b.kindLiest]);
-    for (const l of b.skript) out.push([l.speaker, l.text]);
-  }
-  out.push(["erzaehlerin", st.endFrage], ["erzaehlerin", st.improv.frage], [st.improv.antwortVon, st.improv.antwort]);
-  return out;
 }
 
 export function stopAll() {
@@ -217,27 +206,31 @@ async function runBilder(story: Story, signal: AbortSignal) {
   for (let p = 0; p < story.bilder.length && !signal.aborted; p++) {
     const b = story.bilder[p];
     ui.set({ picture: p });
-    await speak("erzaehlerin", b.frage, signal);
-    const h = await hear(signal, 2000, 7000);
-    if (signal.aborted) return;
-    if (h.text && (await safety(h.text, signal))) continue;
-    const kind = answerKind(h.text, b.stichworte);
-    log("Antwort", kind === "right" ? "richtig erkannt" : kind === "idea" ? "eigene Idee" : kind === "dunno" ? "weiß nicht" : "keine Antwort");
-    if (kind === "right") await speak("erzaehlerin", LINES.right[rightN++ % 2], signal, false);
-    else {
-      // Lead the child: tell what happens, in the book's words.
-      await speak("erzaehlerin", kind === "idea" ? LINES.idea : kind === "dunno" ? LINES.dontKnow : LINES.quietTell, signal, false);
-      ui.set({ caption: b.lesen });
-      await speak("erzaehlerin", b.lesen, signal, false);
-      ui.set({ caption: null });
-    }
-    await sleep(300, signal);
+    // First the companion tells what happens in the picture.
+    await speak("erzaehlerin", b.lesen, signal);
+    if (b.mitmachen && !signal.aborted) await mitmachen(b.mitmachen, signal);
+    await sleep(400, signal);
   }
-  if (signal.aborted) return;
-  await openQuestion(story.endFrage, signal);
+  // No extra question at the end: the two join-in questions are enough for 4–6.
 }
 
-let rightN = 0;
+/** The child adds something to the story; quiet or "weiß nicht" gets a push with two choices. */
+async function mitmachen(m: { frage: string; hilfe: string; reaktion: string }, signal: AbortSignal) {
+  await speak("erzaehlerin", m.frage, signal);
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
+    const h = await hear(signal, 2000, 7000);
+    if (signal.aborted) return;
+    if (h.text && (await safety(h.text, signal))) return;
+    const kind = answerKind(h.text, []);
+    log("Antwort", kind === "idea" ? "eigene Idee" : kind === "dunno" ? "weiß nicht" : "keine Antwort");
+    if (kind === "idea" || kind === "right") {
+      await speak("erzaehlerin", m.reaktion, signal, false);
+      return;
+    }
+    if (attempt === 0) await speak("erzaehlerin", m.hilfe, signal, false);
+  }
+  await say("erzaehlerin", LINES.noIdea, signal);
+}
 
 /** Is the answer what the picture shows, an own idea, "weiß nicht", or nothing? */
 export function answerKind(text: string, keys: string[]): "right" | "idea" | "dunno" | "silent" {

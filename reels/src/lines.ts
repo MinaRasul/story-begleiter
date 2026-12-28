@@ -11,13 +11,6 @@ export const LINES = {
   } as Record<Age, string>,
   /** For open questions: there is no right answer, so no "genau". */
   react: ["Oh, toll!", "Super Idee!", "Hihi, schön!"],
-  /** 4–6: the child named what happens in the picture. */
-  right: ["Ja, genau!", "Richtig! Du passt gut auf!"],
-  /** 4–6: the child had another idea; the companion then tells what happens in the book. */
-  idea: "Oh, schöne Idee! Und im Buch passiert das:",
-  /** 4–6: "weiß nicht" or silence: the companion leads and tells it. */
-  dontKnow: "Das macht nichts! Ich verrate es dir.",
-  quietTell: "Schau mal genau hin. Ich verrate es dir.",
   /** Open question, the child has no idea: no pressure, go on. */
   noIdea: "Das macht nichts. Komm, wir schauen weiter!",
   readNow: "Jetzt du! Lies mal vor.",
