@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { APP } from "../../src/config";
+import { APP, RESPONSIBLE } from "../../src/config";
 import { TEST, clearLog, isSoundOn, readLog, setSoundOn, unlock } from "./audio";
 import { parentContinue, startAge, startStory, stopAll, talkNow } from "./engine";
 import type { Age } from "./lines";
@@ -10,6 +10,12 @@ import { ui } from "./store";
 export function App() {
   const screen = ui.use((s) => s.screen);
   const pause = ui.use((s) => s.pause);
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const on = () => setHash(location.hash);
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   const [consent, setConsent] = useState(() => {
     try {
       return !!localStorage.getItem("sb.reels.consent") || TEST;
@@ -17,6 +23,7 @@ export function App() {
       return true;
     }
   });
+  if (hash === "#datenschutz") return <Privacy />;
   return (
     <>
       {screen === "start" && (consent ? <Start /> : <Consent onDone={() => setConsent(true)} />)}
@@ -50,37 +57,149 @@ function Consent({ onDone }: { onDone: () => void }) {
         <li>
           <span>🎤</span>
           <p>
-            <b>Mikrofon:</b> Ihr Kind kann mit dem Begleiter sprechen. Das Mikrofon hört nur zu, wenn Ihr Kind dran ist. Es werden
-            keine Tonaufnahmen gespeichert.
+            <b>Mikrofon:</b> Ihr Kind kann mit dem Begleiter sprechen. Das Mikrofon hört nur zu, wenn Ihr Kind dran ist. Wir
+            speichern keine Tonaufnahmen.
           </p>
         </li>
         <li>
           <span>💬</span>
           <p>
-            <b>Sprache wird zu Text:</b> Das macht der Browser selbst. In Chrome und auf Android geht das Gesprochene dafür an den
-            Sprachdienst von Google, in Safari an Apple.
+            <b>Sprache wird zu Text:</b> Das macht der Browser selbst. In Chrome und auf Android geht die Stimme dafür an den
+            Sprachdienst von Google, in Safari an Apple. Was diese Anbieter damit tun, liegt nicht bei uns.
           </p>
         </li>
         <li>
           <span>📱</span>
           <p>
             <b>Nur auf diesem Gerät gespeichert:</b> ein Text-Protokoll (was gesagt wurde) und Einstellungen, für unseren Test.
-            Im Eltern-Bereich (⚙ oben rechts, 3 Sekunden halten) können Sie es ansehen und löschen.
           </p>
         </li>
         <li>
           <span>🚫</span>
           <p>
-            <b>Nicht dabei:</b> kein Konto, kein Name, keine Werbung, keine Tracker, keine KI. Die Seite liegt bei GitHub; wie bei
-            jeder Website sieht der Server die IP-Adresse.
+            <b>Nicht dabei:</b> kein Konto, kein Name, keine Werbung, keine Tracker. Die Antworten des Begleiters kommen nicht von
+            einer KI: Er sagt nur vorher geschriebene Sätze. Die Seite liegt bei GitHub; wie bei jeder Website sieht der Server die
+            IP-Adresse.
+          </p>
+        </li>
+        <li>
+          <span>✋</span>
+          <p>
+            <b>Freiwillig:</b> Die Teilnahme ist freiwillig. Sie können jederzeit aufhören, Ihre Einwilligung zurücknehmen und das
+            Protokoll löschen, im Eltern-Bereich (⚙ oben rechts, 3 Sekunden halten).
+          </p>
+        </li>
+        <li>
+          <span>👤</span>
+          <p>
+            <b>Verantwortlich:</b> <Responsible />
           </p>
         </li>
       </ul>
+      <p className="consent__policy">
+        Mehr dazu in der{" "}
+        <a href="#datenschutz" target="_blank" rel="noopener">
+          Datenschutzerklärung
+        </a>
+        .
+      </p>
       <button className="bigbtn" onClick={() => choose("ja")}>
         Ja, einverstanden
       </button>
       <button className="bigbtn bigbtn--soft" onClick={() => choose("ohne-mikro")}>
         Ohne Mikrofon (Tippen)
+      </button>
+    </main>
+  );
+}
+
+/** Name, address and email of the person responsible; a visible gap while not filled in. */
+function Responsible() {
+  const gap = (x: string) => x || "[noch eintragen]";
+  return (
+    <>
+      {gap(RESPONSIBLE.name)}, {gap(RESPONSIBLE.address)},{" "}
+      {RESPONSIBLE.email ? <a href={`mailto:${RESPONSIBLE.email}`}>{RESPONSIBLE.email}</a> : gap("")}
+    </>
+  );
+}
+
+/** The full privacy policy (opened with #datenschutz). Plain German, for parents. */
+function Privacy() {
+  return (
+    <main className="start privacy-page">
+      <header className="start__head">
+        <h1>Datenschutzerklärung</h1>
+        <p>{APP.name} – Testversion</p>
+      </header>
+      <section>
+        <h2>1. Verantwortlich</h2>
+        <p>
+          <Responsible />
+        </p>
+      </section>
+      <section>
+        <h2>2. Worum es geht</h2>
+        <p>
+          {APP.name} ist eine Test-Version für Kinder von 4 bis 12 Jahren: kurze Geschichten zum Anschauen, Lesen und Mitspielen.
+          Wir testen damit, wie Kinder und Eltern die Idee finden. Die Teilnahme ist freiwillig.
+        </p>
+      </section>
+      <section>
+        <h2>3. Welche Daten verarbeitet werden</h2>
+        <p>
+          <b>Stimme und Spracherkennung.</b> Wenn Sie zustimmen, nutzt die App das Mikrofon, aber nur, wenn Ihr Kind an der Reihe
+          ist. Die Umwandlung von Sprache in Text macht der Browser. In Google Chrome und auf Android-Geräten wird die Stimme dafür
+          an den Sprachdienst von Google übertragen, in Safari an Apple. Wir speichern keine Tonaufnahmen. Was Google oder Apple
+          mit den Daten tun, richtet sich nach deren eigenen Datenschutzbestimmungen und liegt nicht bei uns. Ohne Mikrofon
+          (Tippen) wird keine Stimme übertragen.
+        </p>
+        <p>
+          <b>Text-Protokoll auf dem Gerät.</b> Was der Begleiter und das Kind gesagt haben (als Text), mit Uhrzeit, sowie
+          Einstellungen und Ihre Einwilligung werden im Speicher des Browsers auf diesem Gerät abgelegt. Diese Daten werden nicht
+          an uns oder an einen Server gesendet.
+        </p>
+        <p>
+          <b>Aufruf der Website.</b> Die Seite wird bei GitHub Pages (GitHub Inc., ein Unternehmen von Microsoft, USA)
+          bereitgestellt. Wie bei jeder Website verarbeitet der Server dabei technische Daten wie die IP-Adresse, um die Seite
+          auszuliefern.
+        </p>
+        <p>
+          <b>Nicht verarbeitet:</b> kein Konto, kein Name, keine Fotos, keine Werbung, keine Cookies zur Analyse, keine Tracker.
+          Die Antworten des Begleiters kommen nicht von einer KI; er sagt nur vorher geschriebene Sätze. Die Stimmen sind vorab
+          aufgenommen.
+        </p>
+      </section>
+      <section>
+        <h2>4. Rechtsgrundlage</h2>
+        <p>
+          Ihre Einwilligung als Elternteil oder Erziehungsberechtigte Person (Art. 6 Abs. 1 lit. a und Art. 8 DSGVO). Sie können
+          sie jederzeit für die Zukunft zurücknehmen.
+        </p>
+      </section>
+      <section>
+        <h2>5. Wie lange gespeichert wird</h2>
+        <p>
+          Das Protokoll bleibt auf dem Gerät, bis Sie es löschen: im Eltern-Bereich (⚙ oben rechts, 3 Sekunden halten) mit „Alles
+          löschen“, oder indem Sie die Website-Daten im Browser löschen.
+        </p>
+      </section>
+      <section>
+        <h2>6. Ihre Rechte</h2>
+        <p>
+          Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch, das Recht,
+          Ihre Einwilligung jederzeit zu widerrufen („Einwilligung zurücknehmen“ im Eltern-Bereich), und das Recht, sich bei einer
+          Datenschutz-Aufsichtsbehörde zu beschweren. Für Fragen schreiben Sie an die oben genannte Person.
+        </p>
+      </section>
+      <button
+        className="bigbtn"
+        onClick={() => {
+          history.replaceState(null, "", location.pathname + location.search);
+          window.dispatchEvent(new HashChangeEvent("hashchange"));
+        }}
+      >
+        Zurück
       </button>
     </main>
   );

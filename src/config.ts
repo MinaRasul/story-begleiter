@@ -41,3 +41,13 @@ export type Settings = typeof DEFAULT_SETTINGS;
 
 /** Words per AI reply, by age mode. */
 export const WORD_LIMIT = { bilderbuch: 30, lesen: 40, theater: 40 } as const;
+
+/**
+ * Who is responsible for the test (shown on the consent screen and in the privacy policy).
+ * Fill in before the link is shared: as long as a field is empty, the app shows a visible gap.
+ */
+export const RESPONSIBLE = {
+  name: "",
+  address: "",
+  email: "",
+};
