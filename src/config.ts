@@ -47,7 +47,7 @@ export const WORD_LIMIT = { bilderbuch: 30, lesen: 40, theater: 40 } as const;
  * Fill in before the link is shared: as long as a field is empty, the app shows a visible gap.
  */
 export const RESPONSIBLE = {
-  name: "",
-  address: "",
-  email: "",
+  name: "Rasulova Minavar",
+  address: "Innovation Center, Universität des Saarlandes",
+  email: "rasulovaminavar@gmail.com",
 };
