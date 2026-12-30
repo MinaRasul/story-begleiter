@@ -8,10 +8,16 @@ import { ui } from "./store";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SR: any = typeof window !== "undefined" ? (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition : undefined;
+/**
+ * Where the parents' consent is stored on the device. The version is part of the key:
+ * when the consent text changes, raise it, and every device asks again.
+ */
+export const CONSENT_KEY = "sb.reels.einwilligung.v2";
+
 /** Parents said no to the microphone on the consent screen: the child types (or a parent types) instead. */
 const noMic = () => {
   try {
-    return localStorage.getItem("sb.reels.consent") === "ohne-mikro";
+    return localStorage.getItem(CONSENT_KEY) === "ohne-mikro";
   } catch {
     return false;
   }

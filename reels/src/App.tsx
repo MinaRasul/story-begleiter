@@ -3,7 +3,7 @@ import { APP, RESPONSIBLE } from "../../src/config";
 import { TEST, clearLog, isSoundOn, readLog, setSoundOn, unlock } from "./audio";
 import { parentContinue, startAge, startStory, stopAll, talkNow } from "./engine";
 import type { Age } from "./lines";
-import { requestMic, retryMic, submitTyped } from "./listen";
+import { CONSENT_KEY, requestMic, retryMic, submitTyped } from "./listen";
 import { NAMES, storiesFor } from "./stories";
 import { ui } from "./store";
 
@@ -18,7 +18,7 @@ export function App() {
   }, []);
   const [consent, setConsent] = useState(() => {
     try {
-      return !!localStorage.getItem("sb.reels.consent") || TEST;
+      return !!localStorage.getItem(CONSENT_KEY) || TEST;
     } catch {
       return true;
     }
@@ -40,8 +40,8 @@ export function App() {
 function Consent({ onDone }: { onDone: () => void }) {
   const choose = (v: "ja" | "ohne-mikro") => {
     try {
-      localStorage.setItem("sb.reels.consent", v);
-      localStorage.setItem("sb.reels.consent.datum", new Date().toISOString());
+      localStorage.setItem(CONSENT_KEY, v);
+      localStorage.setItem(CONSENT_KEY + ".datum", new Date().toISOString());
     } catch {
       /* private mode: ask again next time */
     }
@@ -687,8 +687,9 @@ function Eltern() {
         <button
           className="bigbtn bigbtn--soft"
           onClick={() => {
+            localStorage.removeItem(CONSENT_KEY);
+            localStorage.removeItem(CONSENT_KEY + ".datum");
             localStorage.removeItem("sb.reels.consent");
-            localStorage.removeItem("sb.reels.consent.datum");
             location.reload();
           }}
         >
